@@ -135,6 +135,7 @@ input.l { text-align:left; }
 button:focus-visible { outline:3px solid #88B85B; outline-offset:3px; }
 label.f { display:block; font-size:14px; font-weight:500; color:var(--muted); margin-bottom:14px; }
 label.f input, label.f select { margin-top:0; }
+#backupText { display:block; width:100%; min-height:96px; margin-top:8px; padding:10px; border:1px solid var(--line-strong); border-radius:10px; background:var(--field); color:var(--ink); }
 .grid2 > label.f { display:flex; flex-direction:column; justify-content:space-between; gap:8px; margin:0; }
 .grid2 + .grid2, .grid2 + .note { margin-top:16px; }
 .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; }
@@ -512,6 +513,18 @@ function merge(base, add) {
   syncIds(base);
   return base;
 }
+function applyBackup(text) {
+  if (loadFailed) throw new Error('Сначала перезагрузите трекер и проверьте доступ к текущим данным.');
+  const data = JSON.parse(text);
+  const isObject = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObject(data) || !isObject(data.loans) || !isObject(data.settings)
+    || (data.log !== undefined && !isObject(data.log))
+    || Object.entries(data.loans).some(([id, loan]) => !/^[A-Za-z0-9_-]+$/.test(id) || id === '__proto__' || !isObject(loan))) {
+    throw new Error('Это не копия кредитного трекера.');
+  }
+  S = merge(clone(DEFAULTS), data);
+  save(); render();
+}
 function save() {
   if (loadFailed) { badge('warn', 'файл данных не прочитан — запись отключена'); return; }   // не затираем файл, который не смогли прочитать
   if (window.trackerStore) {
@@ -885,6 +898,11 @@ function renderSet() {
     <div class="row" style="margin-top:0"><button class="btn" id="btnExport">Сохранить копию в файл</button>
       <label class="btn" style="margin:0">Загрузить копию<input type="file" id="fileImport" accept=".json,application/json" style="display:none"></label>
       <button class="btn danger" id="btnBlank">Очистить всё</button></div>
+    <details class="more"><summary>Перенос без файла</summary><div class="in">
+      <label class="f">Текст резервной копии<textarea id="backupText" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
+      <div class="row"><button class="btn" id="btnCopyBackup">Скопировать данные</button><button class="btn" id="btnApplyBackup">Применить копию</button></div>
+      <div class="note" id="backupStatus" role="status">Скопируйте данные здесь, вставьте в такое же поле другого трекера и нажмите «Применить копию».</div>
+    </div></details>
     ${appInfo && appInfo.telegram ? `<div class="note">Данные хранятся в облаке Telegram и одинаковы на телефоне и компьютере. Перенести данные из программы на ПК: там «Сохранить копию в файл», здесь — «Загрузить копию».</div>`
     : appInfo && appInfo.android ? `<div class="note">Данные хранятся в приложении на телефоне (копии по дням — последние 60). Чтобы перенести данные с компьютера: там «Сохранить копию в файл», перешлите файл на телефон и здесь нажмите «Загрузить копию».</div>`
     : appInfo ? `<div class="row"><button class="btn" id="btnOpenDir">Открыть папку с данными</button><button class="btn" id="btnChooseDir">Выбрать другую папку</button></div>
@@ -969,6 +987,22 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.act === 'del') { delete S.log[keyOf(Number(t.dataset.m))]; save(); render(); return; }
   if (t.dataset.slice) { S.settings.slice = t.dataset.slice; save(); render(); return; }
+  if (t.id === 'btnCopyBackup') {
+    const field = $('#backupText'), status = $('#backupStatus');
+    if (loadFailed) { status.textContent = 'Данные не прочитаны. Перезагрузите трекер перед копированием.'; return; }
+    field.value = JSON.stringify(S);
+    field.focus(); field.select();
+    status.textContent = 'Данные выделены. Если копирование не сработало, скопируйте выделенный текст вручную.';
+    navigator.clipboard?.writeText(field.value).then(() => { status.textContent = 'Копия в буфере обмена.'; }).catch(() => {});
+    return;
+  }
+  if (t.id === 'btnApplyBackup') {
+    const field = $('#backupText'), status = $('#backupStatus');
+    if (!field.value.trim()) { status.textContent = 'Вставьте текст резервной копии.'; return; }
+    try { applyBackup(field.value); }
+    catch (err) { status.textContent = err instanceof SyntaxError ? 'Не удалось прочитать текст резервной копии.' : err.message; }
+    return;
+  }
   if (t.id === 'btnExport') {
     const name = 'kredit-tracker-' + new Date().toISOString().slice(0, 10) + '.json';
     if (window.AndroidStore) { const r = window.AndroidStore.exportFile(name, JSON.stringify(S, null, 2)); alert(r ? 'Копия сохранена в «Загрузки»: ' + r : 'Не удалось сохранить копию.'); return; }
@@ -993,7 +1027,7 @@ document.addEventListener('change', (e) => {
   if (t.id === 'sliceDate') { if (t.value) { S.settings.slice = t.value; save(); render(); } return; }
   if (t.id === 'fileImport') {
     const f = t.files[0]; if (!f) return; const r = new FileReader();
-    r.onload = () => { try { const j = JSON.parse(r.result); if (!j.loans || !j.settings) throw 0; S = merge(clone(DEFAULTS), j); save(); render(); } catch (err) { alert('Не удалось прочитать файл: это не копия трекера.'); } };
+    r.onload = () => { try { applyBackup(r.result); } catch (err) { alert(err instanceof SyntaxError ? 'Не удалось прочитать файл резервной копии.' : err.message); } };
     r.readAsText(f); return;
   }
   if (t.dataset.l) {
