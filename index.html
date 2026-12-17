@@ -95,11 +95,11 @@ button { font:inherit; color:inherit; }
 .loan-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
 .lcard { border:1px solid var(--line); background:var(--field); border-radius:18px; padding:16px; display:grid; gap:10px; }
 .lcard-top { display:flex; gap:8px; align-items:center; }
-.lcard-top input { font-weight:650; text-align:left; background:var(--surface); }
+.lcard-top input { font-weight:650; text-align:left; background:var(--surface); min-width:0; flex:1; }
 .lcard-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.lcard-grid label.f { margin:0; font-size:13px; }
-.lcard-grid input, .lcard-grid select { height:40px; font-size:15.5px; background:var(--surface); }
-.toggle-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.lcard-grid label.f { margin:0; font-size:13px; min-width:0; }
+.lcard-grid input, .lcard-grid select { height:40px; font-size:15.5px; background:var(--surface); min-width:0; }
+.toggle-row { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; }
 .toggle-row h2 { margin:0; }
 .pill-toggle { border:1px solid var(--line-strong); background:var(--field); color:var(--muted); border-radius:999px; padding:6px 12px; font-size:13.5px; font-weight:600; cursor:pointer; }
 .pill-toggle[aria-pressed="true"] { background:var(--pos-soft); color:var(--pos); border-color:var(--pos-line); }
@@ -124,7 +124,7 @@ tr.total td { font-weight:650; border-bottom:0; }
 tr.best td { background:var(--pos-soft); }
 .goalseg { display:grid; grid-template-columns:1fr 1fr; gap:3px; background:var(--seg-bg); border-radius:11px; padding:4px; margin-bottom:16px; }
 .goalseg button { border:0; background:transparent; color:var(--muted); border-radius:8px; padding:10px 12px; cursor:pointer; text-align:left; display:grid; gap:2px; }
-.goalseg button b { font-size:15px; font-weight:600; }
+.goalseg button b { font-size:15px; font-weight:600; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
 .goalseg button small { font-size:13.5px; }
 .goalseg button[aria-pressed="true"] { background:var(--surface); color:var(--ink); box-shadow:0 2px 6px rgba(40,65,30,.08); }
 .goalseg button[aria-pressed="true"] small { color:var(--muted); }
@@ -179,18 +179,38 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
 .legend { display:flex; gap:6px 18px; font-size:14px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
 .legend i { display:inline-block; width:16px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle; }
 .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 14px; }
+@media (max-width:959px){
+  .plan-grid { display:flex; flex-direction:column; gap:14px; }
+  .plan-col { display:contents; }
+  .plan-grid .hero { order:1; }
+  .plan-grid .c-ctrl { order:2; }
+  .plan-grid .c-extra { order:3; }
+  .plan-grid .c-month { order:4; }
+  .plan-grid .c-route { order:5; }
+  .plan-grid .c-tot { order:6; }
+}
 @media (max-width:640px){
   th, td { padding:9px 5px; font-size:14px; }
-  body { padding:0 12px 32px; }
-  .top { height:58px; } .brand { font-size:16px; } .mark { width:32px; height:32px; }
+  body { padding:0 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .top { height:auto; min-height:0; padding:10px 0 12px; gap:8px 8px; margin-bottom:12px; }
+  .brand { font-size:15.5px; gap:8px; }
+  .mark { width:30px; height:30px; border-radius:9px; }
+  .head-right { gap:6px; }
+  #btnCalcOpen { padding:6px 10px; font-size:12.5px; }
   #storage, .hello { display:none; }
-  #themeBtn { padding:7px 10px; font-size:0; gap:0; } #themeBtn svg { width:17px; height:17px; }
-  .top .tabs { order:3; width:100%; display:grid; grid-template-columns:repeat(3,1fr); margin:6px 0 0; }
-  .top .tabs button { padding:8px 6px; font-size:14px; }
+  #themeBtn { padding:6px 8px; font-size:0; gap:0; } #themeBtn svg { width:16px; height:16px; }
+  .top .tabs { order:3; width:100%; display:grid; grid-template-columns:repeat(3,1fr); margin:2px 0 0; }
+  .top .tabs button { padding:8px 4px; font-size:13.5px; }
   .card, .hero { border-radius:20px; padding:16px; margin-bottom:12px; }
-  .hero .grid { grid-template-columns:1fr 1fr; gap:14px; } .hero .grid > div:first-child { grid-column:1 / -1; }
-  .hero .v { font-size:26px; }
+  .plan-grid .card, .plan-grid .hero { margin-bottom:0; }
+  .hero .grid { grid-template-columns:1fr 1fr; gap:12px 14px; } .hero .grid > div:first-child { grid-column:1 / -1; }
+  .hero .v { font-size:25px; }
+  .hero .k { font-size:13.5px; }
   .card h2 { font-size:17px; }
+  .kv { flex-wrap:wrap; gap:2px 10px; font-size:14px; }
+  .loan-cards { grid-template-columns:1fr; }
+  .slice-box .row { flex-direction:column; align-items:stretch !important; }
+  .slice-box .tabs { width:100%; display:grid; grid-template-columns:1fr 1fr; }
   table.stack thead { display:none; }
   table.stack tr { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; padding:12px 0; border-bottom:1px solid var(--line); }
   table.stack tbody tr:last-child { border-bottom:0; }
@@ -802,7 +822,7 @@ function renderPlan() {
     <div><div class="k">Сократите срок</div><div class="v good">${cutMonths > 0 ? '−' + monthsText(cutMonths) : 'без изменений'}</div><div class="k">${saveMoney > 500 ? 'и на ' + mln(saveMoney) + ' меньше банку' : 'добавьте досрочный взнос'}</div></div>
     <div><div class="k">Долг сейчас</div><div class="v">${mln(sumNow)}</div><div class="k">${lf >= 0 ? 'после ' + labelFull(lf) : 'на ' + baseLabel()}</div></div>
   </div></div>`;
-  const totals = `<section class="card"><details class="more" id="dTot" ${ui.det.dTot ? 'open' : ''}><summary>Сколько выплатите за весь срок (${money(showComp ? tCols[0].own : tCols[0].all)})</summary><div class="in">
+  const totals = `<section class="card c-tot"><details class="more" id="dTot" ${ui.det.dTot ? 'open' : ''}><summary>Сколько выплатите за весь срок (${money(showComp ? tCols[0].own : tCols[0].all)})</summary><div class="in">
     <div class="table-scroll"><table><thead><tr><th></th><th>По плану</th><th>Без досрочных</th></tr></thead><tbody>
       <tr><td>Всего с процентами</td>${tCols.map(c => '<td><b>' + money(c.all) + '</b></td>').join('')}</tr>
       <tr><td>из них проценты</td>${tCols.map(c => '<td>' + money(c.int) + '</td>').join('')}</tr>
@@ -830,7 +850,7 @@ function renderPlan() {
     if (last && last.k === k && last.to === m - 1) last.to = m; else stages.push({ k, from: m, to: m });
   }
   const stTxt = stages.slice(0, 6).map(g => `<li><b>${label(g.from)}${g.to > g.from ? ' – ' + label(g.to) : ''}</b> — ${esc(S.loans[g.k].name)}</li>`).join('');
-  const controlCard = `<section class="card">
+  const controlCard = `<section class="card c-ctrl">
     <h2>Ежемесячно и стратегия</h2>
     <label class="f" style="margin-bottom:4px">Досрочно сверх графика в месяц, ₽
       <input type="text" inputmode="decimal" data-s="budget" id="budgetInp" value="${moneyIn(S.settings.budget)}">
@@ -847,7 +867,7 @@ function renderPlan() {
   </section>`;
 
   const prim = primaryAt(P, sim, mNow);
-  const extraBlock = !prim ? '' : `<section class="card" style="background:var(--extra-bg);border-color:var(--extra-line)">
+  const extraBlock = !prim ? '' : `<section class="card c-extra" style="background:var(--extra-bg);border-color:var(--extra-line)">
     <h2>Пришла разовая сумма?</h2>
     <div class="note" style="margin-top:0">Премия или продажа — распределим по маршруту и покажем, на сколько быстрее закроетесь.</div>
     <div class="row" style="margin-top:10px"><input type="text" inputmode="decimal" id="extraAmt" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="например, 500 000" style="width:100%"></div>
@@ -878,7 +898,7 @@ function renderPlan() {
   const closeRows = DISPLAY.filter(k => S.loans[k].bal0 > 0.5).sort((a, b) => (sim.ends[a] ?? 1e9) - (sim.ends[b] ?? 1e9)).map(k =>
     `<tr><td>${esc(S.loans[k].name)}</td><td>${S.loans[k].rate}%</td><td>${money(curB[k])}</td><td><b>${sim.ends[k] !== undefined ? label(sim.ends[k]) : '—'}</b></td><td>${none.ends[k] !== undefined ? label(none.ends[k]) : '—'}</td></tr>`).join('');
 
-  const routeCard = `<section class="card">
+  const routeCard = `<section class="card c-route">
     <h2>График долга и День Х</h2>
     ${chartSVG(sc, sm, dd, usePlan ? 'по плану' : 'только внесённые')}
     <div class="slice-box">
@@ -917,7 +937,7 @@ function renderPlan() {
         }).join('<br>')
       : '2. Досрочных в этом месяце нет — только платежи по графику.'}
   </div>`;
-  const month = `<section class="card"><h2>Что делать в этом месяце — ${labelFull(mNow)}</h2>${short}${stepsHtml}
+  const month = `<section class="card c-month"><h2>Что делать в этом месяце — ${labelFull(mNow)}</h2>${short}${stepsHtml}
     <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>По графику</th><th>Досрочно</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Итого</td><td>${money(tp)}</td><td>${te > 0.5 ? money(te) : '—'}</td></tr></tbody></table></div>${r.bonus > 0 && te > 0.5 ? '<div class="note">В досрочное входит премия ' + money(r.bonus) + '.</div>' : ''}
     <div class="row"><button class="btn primary" id="btnFollow" data-m="${mNow}">Внёс по плану</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внёс по-другому</button></div></section>`;
