@@ -905,7 +905,19 @@ function renderPlan() {
   const rows = ids.map(k => { const L = r.loans[k]; tp += L.pay; te += L.extra;
     return `<tr><td>${esc(S.loans[k].name)}</td><td>${money(L.pay)}</td><td>${L.extra > 0.5 ? '<b class="pos">' + money(L.extra) + '</b>' : '—'}</td></tr>`; }).join('');
   const short = r.shortfall > 1 ? `<div class="alert bad">В этом месяце не хватает ${money(r.shortfall)} на платежи по графику.</div>` : '';
-  const month = `<section class="card"><h2>В этом месяце — ${labelFull(mNow)}</h2>${short}
+  const bankOpt = P.prepayMode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
+  const exLoans = ids.filter(k => r.loans[k].extra > 0.5);
+  const stepsHtml = `<div class="alert ok" style="margin-bottom:14px;line-height:1.65">
+    <b>Что сделать сейчас (${labelFull(mNow)}):</b><br>
+    1. Оплатить по графику: <b>${money(tp)}</b>.<br>
+    ${exLoans.length
+      ? '2. Внести досрочно <b>' + money(te) + '</b>:<br>' + exLoans.map(k => {
+          const L = r.loans[k], closes = L.bal <= 0.5;
+          return `• <b>${esc(S.loans[k].name)}</b> — <b>${money(L.extra)}</b> → в банке выбрать <b>${closes ? '«Полное погашение»' : bankOpt}</b>`;
+        }).join('<br>')
+      : '2. Досрочных в этом месяце нет — только платежи по графику.'}
+  </div>`;
+  const month = `<section class="card"><h2>Что делать в этом месяце — ${labelFull(mNow)}</h2>${short}${stepsHtml}
     <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>По графику</th><th>Досрочно</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Итого</td><td>${money(tp)}</td><td>${te > 0.5 ? money(te) : '—'}</td></tr></tbody></table></div>${r.bonus > 0 && te > 0.5 ? '<div class="note">В досрочное входит премия ' + money(r.bonus) + '.</div>' : ''}
     <div class="row"><button class="btn primary" id="btnFollow" data-m="${mNow}">Внёс по плану</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внёс по-другому</button></div></section>`;
@@ -919,9 +931,10 @@ function extraHtml() {
   if (!a || !a.parts.length) return '<div class="note" style="margin:0">Вносить некуда — кредиты закрыты.</div>';
   const sv = P.m.net - a.m.net, mo = P.m.end - a.m.end;
   const rNow = P.sim.months[mNow];
+  const bankOpt = P.prepayMode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
   const lines = a.parts.map(x => {
     const closes = rNow && rNow.loans[x.k] && x.v >= rNow.loans[x.k].afterPay - 0.5;
-    return `${esc(S.loans[x.k].name)} — <b class="pos">${money(x.v)}</b>${closes ? ' <span class="badge" style="margin-left:6px">закроется полностью</span>' : ''}`;
+    return `• <b>${esc(S.loans[x.k].name)}</b> — <b class="pos">${money(x.v)}</b> → в банке выбрать <b>${closes ? '«Полное погашение»' : bankOpt}</b>`;
   }).join('<br>');
   return `${mo > 0 ? `<div style="font-size:18px;font-weight:700;color:var(--pos);margin-bottom:6px">Срок короче ещё на ${monthsText(mo)}</div>` : ''}
     <div style="font-size:15.5px;line-height:1.75">${lines}</div>
