@@ -122,7 +122,7 @@ input::placeholder { color: var(--muted); font-weight: 400; opacity: .8; }
 /* Big numbers sit on a single underline, like a ledger line. */
 .inp.big input, .inp.mid input { height: auto; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 2px 44px 10px 0; box-shadow: none; }
 .inp.big input { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
-.inp.mid input { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; padding-right: 36px; }
+.inp.mid input { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; padding-right: 44px; }
 .inp.big input:focus, .inp.mid input:focus { border-bottom-color: var(--brand); box-shadow: none; }
 .inp.big .unit, .inp.mid .unit { top: auto; bottom: 12px; transform: none; font-size: 16px; color: var(--muted); }
 .inp.mid .unit { font-size: 15px; }
@@ -152,8 +152,10 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #88B85B; outlin
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: 0 2px 6px rgba(40, 65, 30, .08); }
 #freq { margin-bottom: 18px; }
-.kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; background: var(--seg-bg); border-radius: 11px; padding: 4px; margin-bottom: 22px; }
-.kinds button { border: 0; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; border-radius: 8px; padding: 9px 2px; cursor: pointer; }
+.kinds { display: grid; grid-template-columns: 1fr 1.1fr 1.45fr; gap: 3px; background: var(--seg-bg); border-radius: 11px; padding: 4px; margin-bottom: 22px; }
+.kinds button { border: 0; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; border-radius: 8px; padding: 9px 4px; cursor: pointer; white-space: nowrap; }
+#ptype { grid-auto-flow: initial; grid-template-columns: 1fr 1.45fr; }
+#ptype button { font-size: 13.5px; white-space: nowrap; padding: 6px 6px; }
 .kinds button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(40, 65, 30, .08); }
 .kinds button:hover { color: var(--ink); }
 
@@ -162,6 +164,17 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #88B85B; outlin
 .quick button { border: 1px solid var(--quick-line); background: transparent; color: var(--quick-ink); border-radius: 7px; padding: 6px 9px; font-size: 14px; font-weight: 550; cursor: pointer; font-variant-numeric: tabular-nums; }
 .quick button:hover { background: var(--brand-soft); }
 .quick button[data-add="0"] { color: var(--muted); border-color: transparent; }
+.exlist { display: grid; gap: 6px; margin-bottom: 14px; }
+.exlist:empty { display: none; }
+.exitem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--extra-line); font-size: 14px; }
+.exitem b { font-size: 15px; font-weight: 650; color: var(--pos); font-variant-numeric: tabular-nums; }
+.exitem small { display: block; font-size: 13px; color: var(--muted); }
+.exitem button { flex: none; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; line-height: 1; }
+.exitem button:hover { color: var(--neg); border-color: var(--neg); }
+.exadd { width: 100%; height: 42px; margin-top: 6px; border: 1px dashed var(--pos-line); background: var(--surface); color: var(--quick-ink); border-radius: 12px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.exadd:hover { background: var(--brand-soft); }
+.exadd:disabled { opacity: .45; cursor: not-allowed; }
+#midMode button { font-size: 13px; padding: 6px 6px; }
 
 /* Advanced */
 .more { border-top: 1px solid var(--line); margin-top: 4px; }
@@ -208,9 +221,9 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #88B85B; outlin
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
 .ring-track { fill: none; stroke: rgba(255, 255, 255, .07); stroke-width: 9; }
 .ring-prog { fill: none; stroke: var(--lime); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .45s; }
-.ring-lbl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
-.ring-lbl b { font-size: 28px; font-weight: 500; letter-spacing: -0.04em; color: var(--lime); }
-.ring-lbl span { font-size: 12px; line-height: 1.35; color: var(--hero-muted); }
+.ring-lbl { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+.ring-lbl b { font-size: 24px; font-weight: 500; letter-spacing: -0.04em; color: var(--lime); line-height: 1.05; }
+.ring-lbl span { font-size: 11px; line-height: 1.25; color: var(--hero-muted); }
 @media (max-width: 560px) {
   .lead { padding: 22px 18px 20px; border-radius: 22px; }
   .ring { width: 96px; height: 96px; }
@@ -353,21 +366,29 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 @media (max-width: 560px) {
+  .hello { padding: 14px 0 16px; gap: 8px 16px; }
+  .eyebrow { font-size: 11.5px; margin-bottom: 6px; }
+  h1 { font-size: 28px; }
+  .hello-copy { font-size: 14px; }
+  .row2:not(.tight) { grid-template-columns: 1fr; gap: 16px; }
   .lead-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
   .lead-top > div:first-child { display: contents; }
   .lead-label, .lead-num { grid-column: 1 / -1; }
   .lead-num { white-space: nowrap; font-size: clamp(30px, 9.4vw, 42px); }
   .lead-note { grid-column: 1; font-size: 15px; }
-  .ring { grid-column: 2; width: 92px; height: 92px; margin-top: 10px; }
-  .ring-lbl b { font-size: 21px; }
-  .ring-lbl span { font-size: 10.5px; }
+  .ring { grid-column: 2; width: 96px; height: 96px; margin-top: 10px; }
+  .ring-lbl { inset: 10px; }
+  .ring-lbl b { font-size: 19px; }
+  .ring-lbl span { font-size: 9.5px; }
   .ba-h, .ba-cell { padding-left: 10px; padding-right: 8px; }
   .ba-k, .ba-s { font-size: 13px; }
   .ba-v { font-size: 15px; white-space: nowrap; }
   .ba-d { font-size: 13.5px; white-space: nowrap; }
 }
-.seg button, .kinds button { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 400px) { .seg button, .kinds button { font-size: 13.5px; padding-left: 4px; padding-right: 4px; } }
+.base-mini { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.base-mini b { color: var(--ink); font-size: 16px; font-weight: 650; }
+.seg button, .kinds button { min-width: 0; }
+@media (max-width: 400px) { .seg button, .kinds button, #ptype button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }
 </style>
 
 <main class="wrap">
@@ -409,7 +430,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
           <div class="field">
             <label for="rate">Ставка в год</label>
             <div class="inp mid"><input id="rate" type="text" inputmode="decimal" autocomplete="off"><span class="unit">%</span></div>
-            <input class="range" id="rateR" type="range" min="1" max="40" step="0.1" aria-label="Ставка, ползунок">
+            <input class="range" id="rateR" type="range" min="0" max="40" step="0.1" aria-label="Ставка, ползунок">
           </div>
           <div class="field">
             <span class="lbl" id="termLbl">Срок</span>
@@ -420,7 +441,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
             <input class="range" id="yearsR" type="range" min="1" max="30" step="1" aria-label="Срок в годах, ползунок">
           </div>
         </div>
-        <details class="more" open>
+        <details class="more">
           <summary>Платёж, даты и тип платежа</summary>
           <div class="more-in">
             <div class="field">
@@ -446,10 +467,12 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
             </div>
           </div>
         </details>
+        <div class="base-mini" id="baseMini" aria-live="polite"></div>
       </div>
 
       <div class="card extra">
         <div class="card-h"><h2>Погасить раньше</h2><span class="step">02</span></div>
+        <div class="exlist" id="exlist"></div>
         <div class="seg" id="freq" role="group" aria-label="Как вносить">
           <button type="button" data-v="monthly" aria-pressed="true">Каждый месяц</button>
           <button type="button" data-v="once" aria-pressed="false">Один раз</button>
@@ -472,7 +495,15 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
             <select id="extraM" aria-label="Месяц досрочного платежа"></select>
             <select id="extraY" aria-label="Год досрочного платежа"></select>
           </div>
-          <p class="hint">Взнос учитывается после планового платежа. Если число позже дня платежа, взнос пойдёт в следующий месяц.</p>
+          <button type="button" class="exadd" id="exAdd">+ Добавить ещё взнос</button>
+        </div>
+        <div class="field">
+          <span class="lbl" id="midLbl">Если взнос между датами платежей</span>
+          <div class="seg" id="midMode" role="group" aria-labelledby="midLbl">
+            <button type="button" data-v="exact" aria-pressed="true">В дату внесения</button>
+            <button type="button" data-v="paydate" aria-pressed="false">В дату платежа</button>
+          </div>
+          <p class="hint" id="midHint">Проценты считаются по дням до даты взноса: сначала гасятся накопленные проценты, остаток уменьшает долг сразу.</p>
         </div>
       </div>
 
@@ -525,42 +556,187 @@ function payDate(iss, k) {
 function yearFraction(a, b) {
   let f = 0, cur = a;
   while (cur < b) {
-    const y = new Date(cur).getUTCFullYear();
-    const seg = Math.min(b, Date.UTC(y + 1, 0, 1));
+    // Российская банковская конвенция (a, b]: день выдачи не включается, день платежа включается,
+    // поэтому 1 января относится к новому календарному году.
+    const y = new Date(cur + DAY).getUTCFullYear();
+    const seg = Math.min(b, Date.UTC(y, 11, 31));
     const diy = ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
     f += Math.round((seg - cur) / DAY) / diy;
     cur = seg;
   }
   return f;
 }
-function simulate(p, extra, strategy) {
-  const rm = p.rate / 1200, n = p.n;
-  const interestFor = (bal, m) => p.issue
-    ? r2(bal * p.rate / 100 * yearFraction(payDate(p.issue, m - 1), payDate(p.issue, m)))
-    : r2(bal * rm);
-  let bal = r2(p.amount), pay = r2(p.pay || annuity(bal, rm, n)), part = r2(bal / n), rolled = 0;
-  const rows = [];
-  for (let m = 1; m <= 1200 && bal > 0.004; m++) {
-    const interest = interestFor(bal, m);
-    let principal, pm;
-    if (p.ptype === 'annuity') { pm = Math.min(pay, r2(bal + interest)); principal = r2(pm - interest); }
-    else { principal = Math.min(part, bal); pm = r2(principal + interest); }
-    if (principal < 0) principal = 0;
-    if ((!p.pay && m >= n) || principal > bal) { principal = bal; pm = r2(principal + interest); }
-    bal = r2(bal - principal);
-    let ex = 0;
-    if (extra && m >= extra.start) {
-      const planned = (extra.mode === 'monthly' || m === extra.start) ? extra.amount : 0;
-      const want = r2(planned + (strategy === 'roll' ? rolled : 0));
-      if (want > 0) { ex = Math.min(want, bal); bal = r2(bal - ex); }
+function daysInMonthUTC(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
+function dateMsUTC(y, m, d) { return Date.UTC(y, m, Math.min(d, daysInMonthUTC(y, m))); }
+
+function normalizeExtras(p, extraInput) {
+  if (!extraInput) return [];
+  if (Array.isArray(extraInput)) {
+    return extraInput.filter(e => e && e.amount > 0).map(e => ({
+      amount: r2(e.amount),
+      mode: e.mode === 'monthly' ? 'monthly' : 'once',
+      y: e.y, m: e.m, d: e.d
+    }));
+  }
+  if (extraInput.amount > 0) {
+    if (extraInput.y !== undefined) {
+      return [{ amount: r2(extraInput.amount), mode: extraInput.mode === 'monthly' ? 'monthly' : 'once', y: extraInput.y, m: extraInput.m, d: extraInput.d }];
     }
-    rows.push({ m, date: p.issue ? payDate(p.issue, m) : null, pay: pm, interest, principal, extra: ex, balance: bal });
-    if (ex > 0 && (strategy === 'payment' || strategy === 'roll') && bal > 0) {
+    const ms = p.issue ? payDate(p.issue, Math.max(1, extraInput.start || 1)) : null;
+    const dt = ms ? new Date(ms) : null;
+    return [{
+      amount: r2(extraInput.amount),
+      mode: extraInput.mode === 'monthly' ? 'monthly' : 'once',
+      start: Math.max(1, extraInput.start || 1),
+      y: dt ? dt.getUTCFullYear() : 0,
+      m: dt ? dt.getUTCMonth() : 0,
+      d: dt ? dt.getUTCDate() : 1
+    }];
+  }
+  return [];
+}
+
+function eventsForPeriod(rules, prevDate, curDate, firstPayDate, m, midMode) {
+  const evs = [];
+  const pDt = new Date(prevDate), cDt = new Date(curDate);
+  const pYm = pDt.getUTCFullYear() * 12 + pDt.getUTCMonth();
+  const cYm = cDt.getUTCFullYear() * 12 + cDt.getUTCMonth();
+  for (const r of rules) {
+    if (r.y === 0 && r.start !== undefined) {
+      if (m >= r.start && (r.mode === 'monthly' || m === r.start)) evs.push({ ms: curDate, amount: r.amount });
+      continue;
+    }
+    const startMs = dateMsUTC(r.y, r.m, r.d);
+    if (r.mode === 'once') {
+      const effMs = startMs <= prevDate && m === 1 ? firstPayDate : startMs;
+      if (effMs > prevDate && effMs <= curDate) {
+        evs.push({ ms: midMode === 'exact' ? effMs : curDate, amount: r.amount });
+      }
+    } else {
+      let added = false;
+      for (let ym = pYm; ym <= cYm; ym++) {
+        const y = Math.floor(ym / 12), mo = ym % 12;
+        const occMs = dateMsUTC(y, mo, r.d);
+        if (occMs >= startMs && occMs > prevDate && occMs <= curDate) {
+          evs.push({ ms: midMode === 'exact' ? occMs : curDate, amount: r.amount });
+          added = true;
+        }
+      }
+      if (m === 1 && startMs <= prevDate && !added) {
+        evs.push({ ms: curDate, amount: r.amount });
+      }
+    }
+  }
+  evs.sort((a, b) => a.ms - b.ms);
+  return evs;
+}
+
+function simulate(p, extra, strategy, midMode = 'exact') {
+  const rm = p.rate / 1200, n = p.n;
+  const rules = normalizeExtras(p, extra);
+  const firstPayDate = p.issue ? payDate(p.issue, 1) : null;
+  const interestForSeg = (bal, a, b) => bal > 0.004
+    ? (p.issue ? r2(bal * p.rate / 100 * yearFraction(a, b)) : r2(bal * rm))
+    : 0;
+  let bal = r2(p.amount), pay = r2(p.pay || annuity(bal, rm, n)), part = r2(bal / n), rolled = 0;
+  let carry = 0, recalculated = false, hadExtra = false;
+  const rows = [];
+  for (let m = 1; m <= 1200 && (bal > 0.004 || carry > 0.004); m++) {
+    const prevDate = p.issue ? payDate(p.issue, m - 1) : null;
+    const curDate = p.issue ? payDate(p.issue, m) : null;
+    const periodEvs = p.issue ? eventsForPeriod(rules, prevDate, curDate, firstPayDate, m, midMode) : [];
+    const midEvs = midMode === 'exact' ? periodEvs.filter(e => e.ms < curDate) : [];
+    const onDateEvs = midMode === 'exact' ? periodEvs.filter(e => e.ms === curDate) : periodEvs;
+
+    let segStart = prevDate;
+    let periodInt = 0, midExtraCash = 0, midExtraInt = 0, midExtraPrinc = 0;
+
+    for (const ev of midEvs) {
+      if (bal <= 0.004 && carry <= 0.004 && periodInt <= 0.004) break;
+      const segInt = interestForSeg(bal, segStart, ev.ms);
+      const totalAccrued = r2(periodInt + segInt + carry);
+      const exInt = Math.min(ev.amount, totalAccrued);
+      const rem = r2(ev.amount - exInt);
+      const exPrinc = Math.min(rem, bal);
+      bal = r2(bal - exPrinc);
+      periodInt = r2(totalAccrued - exInt);
+      carry = 0;
+      midExtraCash = r2(midExtraCash + exInt + exPrinc);
+      midExtraInt = r2(midExtraInt + exInt);
+      midExtraPrinc = r2(midExtraPrinc + exPrinc);
+      segStart = ev.ms;
+      if (exPrinc > 0 || exInt > 0) hadExtra = true;
+      if (exPrinc > 0 && (strategy === 'payment' || strategy === 'roll') && bal > 0.004) {
+        const left = n - m + 1;
+        if (left > 0) {
+          const np = r2(annuity(bal, rm, left)), nq = r2(bal / left);
+          rolled = r2(rolled + (p.ptype === 'annuity' ? pay - np : part - nq));
+          pay = np; part = nq; recalculated = true;
+        }
+      }
+    }
+
+    const accrued = r2(periodInt + carry + (p.issue ? interestForSeg(bal, segStart, curDate) : (bal > 0.004 ? r2(bal * rm) : 0)));
+    let interest = 0, principal = 0, pm = 0;
+    if (bal > 0.004 || accrued > 0.004) {
+      if (p.ptype === 'annuity') {
+        if (((!p.pay || recalculated) && m >= n) || bal <= 0.004) {
+          principal = bal;
+          interest = accrued;
+          pm = r2(principal + interest);
+          carry = 0;
+        } else {
+          pm = Math.min(pay, r2(bal + accrued));
+          if (pm < accrued) {
+            interest = pm;
+            principal = 0;
+            carry = r2(accrued - pm);
+          } else {
+            interest = accrued;
+            principal = r2(pm - interest);
+            carry = 0;
+          }
+          if (principal > bal) {
+            principal = bal;
+            pm = r2(principal + interest);
+          }
+        }
+      } else {
+        interest = accrued;
+        carry = 0;
+        principal = (m >= n) ? bal : Math.min(part, bal);
+        pm = r2(principal + interest);
+      }
+      bal = r2(bal - principal);
+    }
+
+    let onDateEx = 0;
+    const plannedOnDate = onDateEvs.reduce((acc, e) => r2(acc + e.amount), 0);
+    const wantOnDate = r2(plannedOnDate + (strategy === 'roll' && (hadExtra || plannedOnDate > 0) ? rolled : 0));
+    if (wantOnDate > 0 && bal > 0.004) {
+      onDateEx = Math.min(wantOnDate, bal);
+      bal = r2(bal - onDateEx);
+      hadExtra = true;
+    }
+
+    rows.push({
+      m,
+      date: curDate,
+      pay: pm,
+      interest: r2(interest + midExtraInt),
+      principal,
+      extra: r2(onDateEx + midExtraCash),
+      extraInterest: midExtraInt,
+      extraPrincipal: r2(onDateEx + midExtraPrinc),
+      balance: bal
+    });
+
+    if (onDateEx > 0 && (strategy === 'payment' || strategy === 'roll') && bal > 0.004) {
       const left = n - m;
       if (left > 0) {
         const np = r2(annuity(bal, rm, left)), nq = r2(bal / left);
         rolled = r2(rolled + (p.ptype === 'annuity' ? pay - np : part - nq));
-        pay = np; part = nq;
+        pay = np; part = nq; recalculated = true;
       }
     }
   }
@@ -594,6 +770,12 @@ $('#themeBtn').addEventListener('click', () => {
   applyTheme(theme);
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
 });
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'theme' && (e.data.value === 'dark' || e.data.value === 'light')) {
+    theme = e.data.value;
+    applyTheme(theme);
+  }
+});
 const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 const NB = ' ';
 const fmt2 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -623,24 +805,36 @@ const PRESETS = {
   auto:     { amount: 2500000, rate: 17, years: 5,  months: 0, once: 300000,  monthly: 10000, back: 12 },
   consumer: { amount: 1000000, rate: 20, years: 5,  months: 0, once: 150000,  monthly: 5000,  back: 8 }
 };
-const state = { kind: 'mortgage', ptype: 'annuity', freq: 'monthly', strategy: 'term', pay: 0 };
+const state = { kind: 'mortgage', ptype: 'annuity', freq: 'monthly', strategy: 'term', midMode: 'exact', pay: 0, extras: [] };
+let userEdited = false;
 function applyPreset(kind) {
   const p = PRESETS[kind];
   Object.assign(state, { kind, pay: 0, amount: p.amount, rate: p.rate, years: p.years, months: p.months, extra: p[state.freq],
     issueY: idxY(nowIdx - p.back), issueM: idxM(nowIdx - p.back), issueD: 15,
-    extraY: idxY(nowIdx + 1), extraM: idxM(nowIdx + 1), extraD: 15 });
+    extraY: idxY(nowIdx + 1), extraM: idxM(nowIdx + 1), extraD: 15, extras: [] });
+  userEdited = false;
 }
 applyPreset('mortgage');
 
 const STRAT_NAME = { term: 'сократить срок', payment: 'снизить платёж', roll: 'снизить платёж и довносить разницу' };
 
+function daysInMonth(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
+function syncDaySelect(dId, mKey, yKey, dKey) {
+  const maxD = daysInMonth(state[yKey], state[mKey]);
+  if (state[dKey] > maxD) state[dKey] = maxD;
+  const el = $('#' + dId);
+  if (el.options.length !== maxD) {
+    el.innerHTML = Array.from({ length: maxD }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  }
+  el.value = state[dKey];
+}
 function fillSelects() {
   for (const id of ['issueM', 'extraM']) $('#' + id).innerHTML = MONTHS_FULL.map((m, i) => `<option value="${i}">${m}</option>`).join('');
-  const ds = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
-  for (const id of ['issueD', 'extraD']) $('#' + id).innerHTML = ds;
   let ys = '';
   for (let y = now.getFullYear() - 30; y <= now.getFullYear() + 30; y++) ys += `<option value="${y}">${y}</option>`;
   for (const id of ['issueY', 'extraY']) $('#' + id).innerHTML = ys;
+  syncDaySelect('issueD', 'issueM', 'issueY', 'issueD');
+  syncDaySelect('extraD', 'extraM', 'extraY', 'extraD');
 }
 function syncInputs() {
   $('#amount').value = state.amount ? fmtIn.format(state.amount) : '';
@@ -650,13 +844,29 @@ function syncInputs() {
   $('#pay').disabled = state.ptype === 'diff';
   $('#years').value = state.years;
   $('#months').value = state.months;
-  for (const k of ['issueD', 'issueM', 'issueY', 'extraD', 'extraM', 'extraY']) $('#' + k).value = state[k];
-  for (const k of ['ptype', 'freq', 'strategy'])
+  for (const k of ['issueM', 'issueY', 'extraM', 'extraY']) $('#' + k).value = state[k];
+  syncDaySelect('issueD', 'issueM', 'issueY', 'issueD');
+  syncDaySelect('extraD', 'extraM', 'extraY', 'extraD');
+  for (const k of ['ptype', 'freq', 'strategy', 'midMode'])
     document.querySelectorAll('#' + k + ' button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state[k])));
   document.querySelectorAll('.kinds button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === state.kind)));
   const monthly = state.freq === 'monthly';
   $('#exLbl').textContent = monthly ? 'Начать вносить с' : 'Дата платежа';
-  $('#extraLbl').textContent = monthly ? 'Дополнительно к платежу каждый месяц' : 'Разовый досрочный взнос';
+  $('#extraLbl').textContent = monthly ? 'Дополнительно к платежу каждый месяц' : 'Разовый взнос сверх платежа';
+  $('#midHint').textContent = state.midMode === 'exact'
+    ? 'Проценты считаются по дням до даты взноса: сначала гасятся накопленные проценты, остаток уменьшает долг сразу.'
+    : 'Взнос учитывается после ближайшего планового платежа целиком в основной долг.';
+  const exAdd = $('#exAdd');
+  if (exAdd) exAdd.disabled = !(state.extra > 0);
+  renderExtraList();
+  const exR = $('#extraR');
+  exR.max = monthly ? Math.max(200000, Math.round((state.amount || 0) * 0.1 / 1000) * 1000) : Math.max(500000, Math.round((state.amount || 0) / 10000) * 10000);
+  exR.step = monthly ? 1000 : 10000;
+  const adds = monthly ? [5000, 10000, 25000] : [50000, 100000, 500000];
+  document.querySelectorAll('.quick button[data-add]').forEach((b, idx) => {
+    if (b.dataset.add === '0') return;
+    if (adds[idx] !== undefined) { b.dataset.add = String(adds[idx]); b.textContent = '+ ' + fmt.format(adds[idx]); }
+  });
 }
 
 let queued = false;
@@ -673,6 +883,7 @@ function bindMoney(id, key) {
     const intDigits = (sep < 0 ? raw : raw.slice(0, sep)).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 11);
     const frac = sep < 0 ? '' : raw.slice(sep + 1).replace(/\D/g, '').slice(0, 2);
     state[key] = Number((intDigits || '0') + '.' + (frac || '0')) || 0;
+    userEdited = true;
     el.value = (intDigits || sep >= 0) ? fmt.format(Number(intDigits || '0')) + (sep >= 0 ? ',' + frac : '') : '';
     let i = el.value.length;
     if (!atEnd) {
@@ -688,10 +899,18 @@ function bindNumber(id, key, min, max, parse) {
     let v = parse ? parse(e.target.value) : Number(e.target.value);
     if (!isFinite(v)) v = 0;
     state[key] = Math.min(max, Math.max(min, v));
+    userEdited = true;
     schedule();
   });
 }
-function bindSelect(id, key) { $('#' + id).addEventListener('change', (e) => { state[key] = Number(e.target.value); schedule(); }); }
+function bindSelect(id, key) {
+  $('#' + id).addEventListener('change', (e) => {
+    state[key] = Number(e.target.value);
+    if (key === 'issueM' || key === 'issueY') syncDaySelect('issueD', 'issueM', 'issueY', 'issueD');
+    if (key === 'extraM' || key === 'extraY') syncDaySelect('extraD', 'extraM', 'extraY', 'extraD');
+    schedule();
+  });
+}
 function bindSeg(id) {
   document.querySelectorAll('#' + id + ' button').forEach(b => b.addEventListener('click', () => {
     if (id === 'freq' && state.freq !== b.dataset.v) {
@@ -712,8 +931,35 @@ bindNumber('rate', 'rate', 0, 100, (s) => parseFloat(s.replace(',', '.')));
 bindNumber('years', 'years', 0, 50);
 bindNumber('months', 'months', 0, 11);
 ['issueD', 'issueM', 'issueY', 'extraD', 'extraM', 'extraY'].forEach(k => bindSelect(k, k));
-['ptype', 'freq', 'strategy'].forEach(bindSeg);
-document.querySelectorAll('.kinds button').forEach(b => b.addEventListener('click', () => { applyPreset(b.dataset.kind); syncInputs(); schedule(); }));
+['ptype', 'freq', 'strategy', 'midMode'].forEach(bindSeg);
+function renderExtraList() {
+  const box = $('#exlist');
+  if (!box) return;
+  if (!state.extras.length) { box.innerHTML = ''; return; }
+  box.innerHTML = state.extras.map((e, i) => {
+    const dtStr = `${e.d} ${MONTHS[e.m]} ${e.y}`;
+    const meta = e.mode === 'monthly' ? `Каждый месяц с ${dtStr}` : `Разово · ${dtStr}`;
+    return `<div class="exitem"><div><b>+ ${money(e.amount)}</b><small>${meta}</small></div><button type="button" data-exdel="${i}" aria-label="Удалить взнос">×</button></div>`;
+  }).join('');
+}
+$('#exAdd').addEventListener('click', () => {
+  if (!(state.extra > 0)) return;
+  state.extras.push({ amount: round2(state.extra), mode: state.freq, y: state.extraY, m: state.extraM, d: state.extraD });
+  state.extra = 0;
+  userEdited = true;
+  syncInputs(); schedule();
+});
+$('#exlist').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-exdel]');
+  if (!b) return;
+  state.extras.splice(Number(b.dataset.exdel), 1);
+  userEdited = true;
+  syncInputs(); schedule();
+});
+document.querySelectorAll('.kinds button').forEach(b => b.addEventListener('click', () => {
+  if (userEdited) { state.kind = b.dataset.kind; syncInputs(); schedule(); }
+  else { applyPreset(b.dataset.kind); syncInputs(); schedule(); }
+}));
 // Ползунки дублируют поля: двигаете ползунок, меняется число, и наоборот.
 const SLIDERS = [['amountR', 'amount'], ['rateR', 'rate'], ['yearsR', 'years'], ['extraR', 'extra']];
 function syncSliders() {
@@ -725,6 +971,7 @@ function syncSliders() {
 }
 SLIDERS.forEach(([id, k]) => $('#' + id).addEventListener('input', (e) => {
   state[k] = Number(e.target.value);
+  userEdited = true;
   if (k === 'years') { state.months = 0; state.pay = 0; }
   syncInputs(); schedule();
 }));
@@ -774,21 +1021,34 @@ function render() {
     $('#payHint').textContent = `Если пусто, платёж считается по сроку: ${money(annuity(s.amount, r0, nTerm))}. Введите платёж из договора, если он другой.`;
   }
   const p = { amount: s.amount, rate: s.rate, n, ptype: s.ptype, pay: payOverride, issue: { y: s.issueY, m: s.issueM, d: s.issueD } };
-  const fail = (extra) => { chartData = null; updateBar(null); out.innerHTML = [...warns, ...extra].map(w => `<div class="warn">${w}</div>`).join(''); };
+  const fail = (extra) => { chartData = null; updateBar(null); const bm = $('#baseMini'); if (bm) bm.innerHTML = ''; out.innerHTML = [...warns, ...extra].map(w => `<div class="warn">${w}</div>`).join(''); };
 
+  const exAdd = $('#exAdd');
+  if (exAdd) exAdd.disabled = !(s.extra > 0);
   if (!(s.amount > 0)) return fail(['Введите сумму кредита.']);
-  let start = (s.extraY * 12 + s.extraM) - (s.issueY * 12 + s.issueM) + (s.extraD > s.issueD ? 1 : 0);
-  if (start < 1) { warns.push('Дата досрочного платежа раньше первого платежа по кредиту. Считаю с первого платежа.'); start = 1; }
-  const base = simulate(p, null, 'term');
-  if (start > base.length) return fail(['К выбранной дате кредит уже погашен по графику. Выберите дату раньше.']);
-  const bal0 = base[start - 1].balance;
-  if (bal0 <= 0.5) return fail(['К выбранной дате остаток долга уже равен нулю. Выберите дату раньше.']);
-  if (!(s.extra > 0)) warns.push('Укажите сумму досрочного платежа, чтобы увидеть экономию.');
-  else if (s.freq === 'once' && s.extra >= bal0) warns.push('Платёж не меньше остатка долга, поэтому кредит будет закрыт полностью.');
+  const allExtras = [
+    ...s.extras.filter(e => e && e.amount > 0),
+    ...(s.extra > 0 ? [{ amount: s.extra, mode: s.freq, y: s.extraY, m: s.extraM, d: s.extraD }] : [])
+  ];
+  const hasExtra = allExtras.length > 0;
+  const base = simulate(p, null, 'term', s.midMode);
+  const startOf = (e) => (e.y * 12 + e.m) - (s.issueY * 12 + s.issueM) + (e.d > s.issueD ? 1 : 0);
+  let start = hasExtra ? Math.min(...allExtras.map(startOf)) : startOf({ y: s.extraY, m: s.extraM, d: s.extraD });
+  if (hasExtra && start < 1) { warns.push('Дата досрочного платежа раньше первого платежа по кредиту. Считаю с первого платежа.'); start = 1; }
+  if (start < 1) start = 1;
+  if (hasExtra && start > base.length) return fail(['К выбранной дате кредит уже погашен по графику. Выберите дату раньше.']);
+  if (start > base.length) start = base.length;
+  const bal0 = base[Math.max(0, start - 1)].balance;
+  if (hasExtra && bal0 <= 0.5 && start === base.length) return fail(['К выбранной дате остаток долга уже равен нулю. Выберите дату раньше.']);
+  if (!hasExtra) warns.push('Укажите сумму досрочного платежа, чтобы увидеть экономию.');
+  else if (allExtras.length === 1 && allExtras[0].mode === 'once' && allExtras[0].amount >= bal0) warns.push('Платёж не меньше остатка долга, поэтому кредит будет закрыт полностью.');
 
-  const monthly = s.freq === 'monthly';
-  const extra = { amount: s.extra, mode: s.freq, start };
-  const rowsBy = { term: simulate(p, extra, 'term'), payment: simulate(p, extra, 'payment'), roll: simulate(p, extra, 'roll') };
+  const monthly = allExtras.some(e => e.mode === 'monthly');
+  const rowsBy = {
+    term: simulate(p, allExtras, 'term', s.midMode),
+    payment: simulate(p, allExtras, 'payment', s.midMode),
+    roll: simulate(p, allExtras, 'roll', s.midMode)
+  };
   const chosenRows = rowsBy[s.strategy];
   const sb = summarize(base, start);
   const sumBy = { term: summarize(rowsBy.term, start), payment: summarize(rowsBy.payment, start), roll: summarize(rowsBy.roll, start) };
@@ -822,7 +1082,7 @@ function render() {
   const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
   let verdict, verdictSub = '';
-  if (!(s.extra > 0)) verdict = 'Укажите сумму досрочного взноса, чтобы сравнить стратегии.';
+  if (!hasExtra) verdict = 'Укажите сумму досрочного взноса, чтобы сравнить стратегии.';
   else {
     verdict = `Больше всего сэкономите, если ${best.key === 'payment' ? 'снижать платёж' : 'сокращать срок'}${best.also ? ' (или снижать платёж и докладывать разницу)' : ''}.`;
     verdictSub = `Экономия на процентах ${money(best.econ)}, за весь кредит выплатите ${money(best.paid)} вместо ${money(tb.paid)}.`;
@@ -844,7 +1104,7 @@ function render() {
     const on = it.key === s.strategy || it.also === s.strategy;
     const desc = it.also ? DESC.term + ' Если снижать платёж и докладывать разницу, результат тот же.' : DESC[it.key];
     return `<button type="button" class="strategy" data-pick="${it.key}" aria-pressed="${on}">
-      ${isBest && s.extra > 0 ? '<span class="badge">выгоднее всего</span>' : ''}
+      ${isBest && hasExtra ? '<span class="badge">выгоднее всего</span>' : ''}
       <span class="st-top"><span class="st-ico">${ICON[it.key]}</span><span class="radio"></span></span>
       <span class="st-title">${it.name}</span>
       <span class="st-desc">${desc}</span>
@@ -902,16 +1162,31 @@ function render() {
       ${paidBefore > 0.005 ? `<p class="note">Из этих сумм до первого досрочного платежа (${shortLabelOf(start)}) уже выплачено ${money(paidBefore)}, эта часть одинакова в обоих вариантах.</p>` : ''}
     </div>`;
 
+  // Компактная сводка базового кредита сразу под формой 01 (быстрый ответ «Сколько я плачу?»).
+  const basePayLabel = s.ptype === 'diff'
+    ? `${money(base[0].pay)} → ${money(base[base.length - 1].pay)}`
+    : `${money(base[0].pay)}/мес`;
+  const bm = $('#baseMini');
+  if (bm) bm.innerHTML = `<span>Без досрочных: <b>${basePayLabel}</b></span><span>Переплата: <b>${money(tb.interest)}</b></span>`;
+
   // Было / стало: условия без досрочных и с досрочными, строка к строке.
   const exNext = sc.outNext - sc.payNext;
   let paySub = '';
-  if (s.extra > 0) {
-    if (monthly || s.strategy === 'roll') paySub = exNext > 0.005 ? `+ ${money(exNext)} досрочно` : '';
-    else paySub = `+ ${money(s.extra)} разово, ${shortLabelOf(start)}`;
+  if (hasExtra) {
+    if (allExtras.length > 1) paySub = `${allExtras.length} досрочных правила`;
+    else if (monthly || s.strategy === 'roll') paySub = exNext > 0.005 ? `+ ${money(exNext)} досрочно` : '';
+    else paySub = `+ ${money(allExtras[0].amount)} разово, ${allExtras[0].d} ${MONTHS[allExtras[0].m]} ${allExtras[0].y}`;
   }
+  const oldPayVal = s.ptype === 'diff' ? `${money(base[0].pay)} → ${money(base[base.length - 1].pay)}` : money(sb.payNext);
+  const oldPaySub = s.ptype === 'diff' ? '1-й → последний платёж' : '';
+  const newPayVal = s.ptype === 'diff'
+    ? (hasExtra && sc.payNext > 0 ? `${money(sc.payNext)} → ${money(chosenRows[chosenRows.length - 1].pay)}` : oldPayVal)
+    : money(sc.payNext);
+  const oldTermSub = hasExtra ? `осталось ${termText(sb.left)}` : `срок ${termText(sb.n)}`;
+  const newTermSub = hasExtra ? `осталось ${termText(sc.left)}` : `срок ${termText(sc.n)}`;
   const baRows = [
-    ['Платёж в месяц', money(sb.payNext), '', money(sc.payNext), paySub, payDiff < -0.005 ? signed(payDiff) : ''],
-    ['Последний платёж', shortLabelOf(sb.n), 'осталось ' + termText(sb.left), shortLabelOf(sc.n), 'осталось ' + termText(sc.left), cut > 0 ? '−' + termText(cut) : ''],
+    ['Платёж в месяц', oldPayVal, oldPaySub, newPayVal, paySub, payDiff < -0.005 ? signed(payDiff) : ''],
+    ['Последний платёж', shortLabelOf(sb.n), oldTermSub, shortLabelOf(sc.n), newTermSub, cut > 0 ? '−' + termText(cut) : ''],
     ['Проценты за весь срок', money(tb.interest), '', money(tc.interest), '', totalSave > 0.005 ? signed(tc.interest - tb.interest) : ''],
     ['Всего выплатите', money(tb.paid), '', money(tc.paid), '', '']
   ];
@@ -923,7 +1198,7 @@ function render() {
     </div>`;
 
   let leadNote;
-  if (!(s.extra > 0)) leadNote = 'Добавьте сумму досрочного взноса, чтобы увидеть экономию.';
+  if (!hasExtra) leadNote = 'Добавьте сумму досрочного взноса, чтобы увидеть экономию.';
   else if (s.strategy === 'payment') leadNote = `Платёж снизится на <b>${money(-payDiff)}</b> в месяц, срок прежний. Эти деньги останутся у вас.`;
   else leadNote = cut > 0 ? `Кредит закончится на <b>${termText(cut)}</b> раньше, ${labelOf(sc.n)}. Эти деньги останутся у вас.` : 'Срок не изменится.';
   const share = tb.interest > 0 ? Math.max(0, Math.min(1, totalSave / tb.interest)) : 0;
@@ -933,7 +1208,13 @@ function render() {
       <div class="ring-lbl"><b>−${Math.round(share * 100)}%</b><span>меньше процентов<br>банку</span></div>
     </div>`;
 
-  updateBar(Math.max(0, saving), s.strategy === 'payment' ? ['Платёж', money(sc.payNext)] : ['Срок', cut > 0 ? '−' + termText(cut) : 'без изменений']);
+  updateBar(
+    hasExtra ? Math.max(0, saving) : null,
+    hasExtra
+      ? (s.strategy === 'payment' ? ['Платёж', money(sc.payNext)] : ['Срок', cut > 0 ? '−' + termText(cut) : 'без изменений'])
+      : ['Платёж', money(base[0].pay)],
+    !hasExtra ? ['Переплата', money(tb.interest)] : null
+  );
 
   out.innerHTML = `
     ${warns.map(w => `<div class="warn">${w}</div>`).join('')}
@@ -971,10 +1252,10 @@ function render() {
     </div>
     <p class="fine">Проценты считаются как в банке: остаток × ставка × число дней между платежами / 365 (в високосный год 366), с округлением до копеек. Если дата платежа выпадает на выходной, банк может перенести её, тогда суммы будут отличаться на копейки. Страховки и комиссии не учитываются. Условия досрочного погашения смотрите в договоре.</p>`;
 
-  schedData = { bank: base, with: chosenRows, start };
+  schedData = { bank: base, with: chosenRows, start, hasExtra };
   renderSched();
 
-  chartData = { base, chosen: chosenRows, start, S: s.amount };
+  chartData = { base, chosen: chosenRows, start, S: s.amount, hasExtra };
   drawChart();
 }
 
@@ -986,7 +1267,7 @@ function renderSched() {
   const yearOf = (r) => new Date(r.date).getUTCFullYear();
   const years = [...new Set(rows.map(yearOf))];
   if (!years.includes(schedYear)) {
-    const startRow = rows[Math.min(schedData.start, rows.length) - 1];
+    const startRow = schedData.hasExtra ? rows[Math.min(schedData.start, rows.length) - 1] : rows[0];
     schedYear = startRow ? yearOf(startRow) : years[0];
   }
   $('#schedYears').innerHTML = years.map(y => `<button type="button" data-y="${y}" aria-pressed="${y === schedYear}">${y}</button>`).join('');
@@ -999,7 +1280,7 @@ function renderSched() {
       <div class="pr-parts">
         <div>Основной долг<b>${money(r.principal)}</b></div>
         <div>Проценты<b>${money(r.interest)}</b></div>
-        ${r.extra > 0 ? `<div class="good">Досрочно<b>${money(r.extra)}</b></div>` : ''}
+        ${r.extra > 0 ? `<div class="good">Досрочно<b>${money(r.extra)}</b>${r.extraInterest > 0.005 ? ` <span style="font-size:12px;color:var(--muted)">(в т.ч. % ${money(r.extraInterest)})</span>` : ''}</div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -1017,7 +1298,7 @@ function balAt(rows, i, S) { return i === 0 ? S : (i <= rows.length ? rows[i - 1
 function drawChart() {
   const box = $('#chart');
   if (!box || !chartData) return;
-  const { base, chosen, start, S } = chartData;
+  const { base, chosen, start, S, hasExtra } = chartData;
   const W = Math.max(260, Math.floor(box.clientWidth)), H = 250, L = 50, R = 14, T = 14, B = 26;
   const N = base.length;
   const x = (i) => L + (W - L - R) * i / N;
@@ -1045,8 +1326,8 @@ function drawChart() {
     ${grid}
     <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c-new);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--c-new);stop-opacity:0"/></linearGradient></defs>
     <path d="${line(chosen)} L${x(chosen.length).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z" fill="url(#ga)"/>
-    <line x1="${x(start).toFixed(1)}" x2="${x(start).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
-    <text class="ax" x="${(x(start) + 6).toFixed(1)}" y="${H - B - 8}" text-anchor="${x(start) > W - 130 ? 'end' : 'start'}" dx="${x(start) > W - 130 ? -12 : 0}">начало досрочных</text>
+    ${hasExtra ? `<line x1="${x(start).toFixed(1)}" x2="${x(start).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
+    <text class="ax" x="${(x(start) + 6).toFixed(1)}" y="${H - B - 8}" text-anchor="${x(start) > W - 130 ? 'end' : 'start'}" dx="${x(start) > W - 130 ? -12 : 0}">начало досрочных</text>` : ''}
     <path d="${line(base)}" fill="none" stroke="var(--c-old)" stroke-width="2.5" stroke-dasharray="6 6" stroke-linejoin="round"/>
     <path d="${line(chosen)}" fill="none" stroke="var(--c-new)" stroke-width="2.5" stroke-linejoin="round"/>
         <circle cx="${x(endC).toFixed(1)}" cy="${y(0).toFixed(1)}" r="5" fill="var(--c-new)" stroke="var(--surface)" stroke-width="2"/>
@@ -1077,14 +1358,29 @@ function drawChart() {
 
 // ---- Плавающая панель итогов (телефон) ----
 let resultsVisible = false, barHasData = false;
-function updateBar(saving, second) {
-  barHasData = saving !== null;
+function syncBarVisibility() {
+  const off = resultsVisible || !barHasData;
+  const bar = $('#mbar');
+  bar.classList.toggle('off', off);
+  bar.setAttribute('aria-hidden', String(off));
+  $('#mbGo').tabIndex = off ? -1 : 0;
+}
+function updateBar(saving, second, fallbackFirst) {
+  barHasData = saving !== null || Boolean(fallbackFirst);
   if (barHasData) {
-    $('#mbSave').textContent = money(saving);
-    $('#mbK2').textContent = second[0];
-    $('#mbTerm').textContent = second[1];
+    if (saving !== null) {
+      $('#mbar .mb-item:first-child .mb-k').textContent = 'Экономия';
+      $('#mbSave').textContent = money(saving);
+    } else if (fallbackFirst) {
+      $('#mbar .mb-item:first-child .mb-k').textContent = fallbackFirst[0];
+      $('#mbSave').textContent = fallbackFirst[1];
+    }
+    if (second) {
+      $('#mbK2').textContent = second[0];
+      $('#mbTerm').textContent = second[1];
+    }
   }
-  $('#mbar').classList.toggle('off', resultsVisible || !barHasData);
+  syncBarVisibility();
 }
 $('#mbGo').addEventListener('click', () => {
   const lead = $('#lead') || $('#results');
@@ -1093,14 +1389,14 @@ $('#mbGo').addEventListener('click', () => {
 if ('IntersectionObserver' in window) {
   new IntersectionObserver((entries) => {
     resultsVisible = entries[0].isIntersecting;
-    $('#mbar').classList.toggle('off', resultsVisible || !barHasData);
+    syncBarVisibility();
   }, { rootMargin: '0px 0px -30% 0px' }).observe($('#results'));
 }
 
 // ---- Профили расчёта ----
-const PKEYS = ['kind', 'ptype', 'freq', 'strategy', 'pay', 'amount', 'rate', 'years', 'months', 'issueD', 'issueM', 'issueY', 'extra', 'extraD', 'extraM', 'extraY'];
+const PKEYS = ['kind', 'ptype', 'freq', 'strategy', 'midMode', 'pay', 'amount', 'rate', 'years', 'months', 'issueD', 'issueM', 'issueY', 'extra', 'extraD', 'extraM', 'extraY'];
 const NUMK = ['pay', 'amount', 'rate', 'years', 'months', 'issueD', 'issueM', 'issueY', 'extra', 'extraD', 'extraM', 'extraY'];
-const ALLOWED = { kind: ['mortgage', 'auto', 'consumer'], ptype: ['annuity', 'diff'], freq: ['once', 'monthly'], strategy: ['term', 'payment', 'roll'] };
+const ALLOWED = { kind: ['mortgage', 'auto', 'consumer'], ptype: ['annuity', 'diff'], freq: ['once', 'monthly'], strategy: ['term', 'payment', 'roll'], midMode: ['exact', 'paydate'] };
 const KIND_NAME = { mortgage: 'Ипотека', auto: 'Автокредит', consumer: 'Потребительский' };
 const LS_KEY = 'prepay-calc-profiles-v1';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1120,17 +1416,30 @@ function renderProfiles() {
     return `<div class="pitem"><button type="button" class="load" data-load="${esc(p.id)}" aria-pressed="${p.id === activeId}">${esc(p.name)}<small>${esc(sub)}</small></button><button type="button" class="del" data-del="${esc(p.id)}">${delArm === p.id ? 'Точно?' : 'Удалить'}</button></div>`;
   }).join('');
 }
-function snapshotState() { const o = {}; for (const k of PKEYS) o[k] = state[k]; return o; }
+function snapshotState() {
+  const o = {};
+  for (const k of PKEYS) o[k] = state[k];
+  o.extras = state.extras.map(e => ({ amount: e.amount, mode: e.mode, y: e.y, m: e.m, d: e.d }));
+  return o;
+}
 function loadProfile(id) {
   const p = profiles.find(x => x.id === id);
   if (!p || !p.data) return;
   state.pay = 0;
+  state.midMode = 'exact';
+  state.extras = [];
   for (const k of PKEYS) {
     const v = p.data[k];
     if (v === undefined || v === null) continue;
     if (NUMK.includes(k)) { if (Number.isFinite(Number(v))) state[k] = Number(v); }
     else if (ALLOWED[k].includes(v)) state[k] = v;
   }
+  if (Array.isArray(p.data.extras)) {
+    state.extras = p.data.extras
+      .filter(e => e && Number(e.amount) > 0 && Number.isFinite(Number(e.y)) && Number.isFinite(Number(e.m)) && Number.isFinite(Number(e.d)))
+      .map(e => ({ amount: round2(Number(e.amount)), mode: e.mode === 'monthly' ? 'monthly' : 'once', y: Number(e.y), m: Number(e.m), d: Number(e.d) }));
+  }
+  userEdited = true;
   activeId = id; $('#pname').value = p.name;
   syncInputs(); renderProfiles(); render(); pstatus('Загружено: ' + p.name);
 }

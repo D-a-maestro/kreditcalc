@@ -239,7 +239,7 @@ const DAY = 86400000;
 // месяц последнего прошедшего платежа (для нового трекера)
 function defaultStart() { const n = new Date(), d = n.getDate() >= 28 ? n : new Date(n.getFullYear(), n.getMonth() - 1, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 const DEFAULTS = {
-  settings: { budget: 0, bonus: 0, bonusMonth: 12, compOn: false, compEnd: '2029-03-31', compLimit: 0, compFirst: 0, goal: 'free',
+  settings: { budget: 0, budgetExtra: true, bonus: 0, bonusMonth: 12, compOn: false, compEnd: '2029-03-31', compLimit: 0, compFirst: 0, goal: 'free',
               order: [], orderMode: 'auto', startMonth: defaultStart(), payDay: 28, slice: '2029-03-31' },
   loans: {},
   log: {}
@@ -267,12 +267,13 @@ const MONTHS_N = ['янв','фев','мар','апр','май','июн','июл'
 function label(m) { const d = new Date(dt(m)); return MONTHS_N[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
 function labelFull(m) { const d = new Date(dt(m)); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
 function isoMs(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }
-// доля года по дням (365/366), как считает банк
+const r2 = (v) => Math.round((v + (v >= 0 ? 1 : -1) * 1e-9) * 100) / 100;
+// доля года по дням (365/366), российская банковская конвенция (a, b]: день выдачи не включается, день платежа включается
 function yf(a, b) {
   let f = 0, cur = a;
   while (cur < b) {
-    const y = new Date(cur).getUTCFullYear();
-    const seg = Math.min(b, Date.UTC(y + 1, 0, 1));
+    const y = new Date(cur + DAY).getUTCFullYear();
+    const seg = Math.min(b, Date.UTC(y, 11, 31));
     const diy = ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
     f += Math.round((seg - cur) / DAY) / diy;
     cur = seg;
@@ -282,14 +283,15 @@ function yf(a, b) {
 function hasEntry(e) { return !!(e && (e.done || (e.extra && Object.keys(e.extra).length) || (e.sync && Object.keys(e.sync).length) || (e.split && Object.keys(e.split).length) || (e.xsplit && Object.keys(e.xsplit).length))); }
 
 // Расчёт: факт (то, что вы внесли) + прогноз по плану (дальше). noPrepay=true — график без досрочек.
-function baseMins(S) { return Object.values(S.loans).reduce((q, l) => q + (l.bal0 > 0.5 ? Number(l.pay) || 0 : 0), 0); }   // платежи по графику на начало: общий бюджет = сумма сверху + они, закрытые кредиты освобождают деньги для досрочных
-// компенсация на начало: пока она идёт, бюджет на неё опирается; когда закончится (дата или лимит) — денег на кредиты меньше на эту сумму
+function baseMins(S) { return r2(Object.values(S.loans).reduce((q, l) => q + (l.bal0 > 0.004 ? Number(l.pay) || 0 : 0), 0)); }
+// компенсация на начало: собственные деньги = budget + baseMins - compRef; в каждом месяце к ним прибавляется фактическая компенсация comp
 function compRef(S) { return S.settings.compOn && Object.values(S.loans).some(l => l.comp) ? Number(S.settings.compFirst) || 0 : 0; }
-function budgetFor(S, comp) { return S.settings.budget + baseMins(S) - (comp > 0.5 ? 0 : compRef(S)); }
+function budgetFor(S, comp) { return Math.max(0, r2(S.settings.budget + baseMins(S) - compRef(S) + (comp || 0))); }
 function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id}, extra: {m, amount, target} }
   opt = opt || {};   // noPlan=true — без прогноза плана: после последнего отмеченного месяца только платежи по графику
   const ids = Object.keys(S.loans), st = S.settings;
-  const bal = {}; ids.forEach(k => bal[k] = startM(S.loans[k]) === 0 ? S.loans[k].bal0 : 0);
+  const bal = {}, carry = {};
+  ids.forEach(k => { bal[k] = startM(S.loans[k]) === 0 ? r2(Number(S.loans[k].bal0) || 0) : 0; carry[k] = 0; });
   const maxStart = ids.reduce((q, k) => Math.max(q, startM(S.loans[k])), 0);
   const compEndMs = isoMs(st.compEnd);
   let lastLogged = -1;
@@ -297,31 +299,37 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
   const months = [], ends = {}, baseOrd = opt.order || baseOrder(S);
   const tot = { int: 0, comp: 0, extra: 0 }, intBy = {};
   ids.forEach(k => intBy[k] = 0);
-  let compLeft = st.compLimit, prevMortInt = 0;
+  let compLeft = r2(Number(st.compLimit) || 0), prevMortInt = 0;
   for (let m = 0; m < 600; m++) {
     const date = dt(m), key = keyOf(m), entry = S.log[key];
     let comp = 0;
     if (st.compOn && date <= compEndMs) {
-      if (m === 0) comp = st.compFirst;
-      else { comp = Math.min(prevMortInt, compLeft); compLeft -= comp; }
+      if (m === 0) comp = r2(Number(st.compFirst) || 0);
+      else { comp = r2(Math.min(prevMortInt, compLeft)); compLeft = r2(compLeft - comp); }
     }
     const rec = { m, key, date, comp, loans: {}, fact: false, shortfall: 0, bonus: 0, mins: 0, budget: 0 };
     let mins = 0, mortInt = 0;
     const isFact = !noPrepay && (hasEntry(entry) || m <= lastLogged);
     ids.forEach(k => {
       const L = S.loans[k];
-      if (m > 0 && m === startM(L)) bal[k] = L.bal0;               // кредит подключается с этого платежа
-      if (bal[k] <= 0.5) { rec.loans[k] = { open: 0, int: 0, pay: 0, extra: 0, afterPay: 0, bal: 0 }; return; }
+      if (m > 0 && m === startM(L)) bal[k] = r2(Number(L.bal0) || 0);
+      if (bal[k] <= 0.004 && carry[k] <= 0.004) { rec.loans[k] = { open: 0, int: 0, pay: 0, extra: 0, afterPay: 0, bal: 0 }; return; }
       const open = bal[k];
-      let i = open * (L.rate / 100) * yf(dt(m - 1), date), pay, principal, real = false;
-      // фактическая разбивка платежа от банка (если вы её указали) точнее расчёта
+      const accrued = r2((open > 0.004 ? r2(open * (L.rate / 100) * yf(dt(m - 1), date)) : 0) + carry[k]);
+      let i = accrued, pay = 0, principal = 0, real = false;
       const sp = isFact && entry && entry.split ? entry.split[k] : null;
-      if (sp && typeof sp.int === 'number') { i = Math.max(0, sp.int); real = true; }
-      if (sp && typeof sp.princ === 'number') { principal = Math.min(open, Math.max(0, sp.princ)); pay = principal + i; real = true; }
-      else { pay = Math.min(L.pay, open + i); principal = pay - i; }
-      bal[k] = open - principal;
-      if (L.comp) mortInt += i;
-      mins += pay; tot.int += i; intBy[k] += i;
+      if (sp && typeof sp.int === 'number') { i = r2(Math.max(0, sp.int)); real = true; carry[k] = 0; }
+      if (sp && typeof sp.princ === 'number') { principal = r2(Math.min(open, Math.max(0, sp.princ))); pay = r2(principal + i); real = true; carry[k] = 0; }
+      else {
+        const planPay = r2(Number(L.pay) || 0);
+        pay = Math.min(planPay, r2(open + accrued));
+        if (pay < accrued) { i = pay; principal = 0; carry[k] = r2(accrued - pay); }
+        else { i = accrued; principal = r2(pay - i); carry[k] = 0; }
+        if (principal > open) { principal = open; pay = r2(principal + i); }
+      }
+      bal[k] = r2(open - principal);
+      if (L.comp) mortInt = r2(mortInt + i);
+      mins = r2(mins + pay); tot.int = r2(tot.int + i); intBy[k] = r2(intBy[k] + i);
       rec.loans[k] = { open, int: i, pay, extra: 0, afterPay: bal[k], bal: bal[k], real };
     });
     rec.mins = mins; prevMortInt = mortInt;
@@ -329,58 +337,56 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
       if (hasEntry(entry) || m <= lastLogged) {
         rec.fact = true;
         ids.forEach(k => {
-          if (rec.loans[k].open <= 0.5) return;
-          const want = Math.max(0, (entry && entry.extra && entry.extra[k]) || 0);
+          if (rec.loans[k].open <= 0.004) return;
+          const want = r2(Math.max(0, (entry && entry.extra && entry.extra[k]) || 0));
           const xs = entry && entry.xsplit ? entry.xsplit[k] : null;
-          // досрочный взнос 28-го сразу после списания уходит целиком в основной долг;
-          // если банк часть взял в проценты (взнос в другой день) — берём его разбивку
-          let Ei = 0, Ep;
-          if (xs && typeof xs.princ === 'number') { Ep = Math.max(0, xs.princ); Ei = typeof xs.int === 'number' ? Math.max(0, xs.int) : Math.max(0, want - Ep); }
-          else if (xs && typeof xs.int === 'number') { Ei = Math.max(0, xs.int); Ep = Math.max(0, want - Ei); }
+          let Ei = 0, Ep = 0;
+          if (xs && typeof xs.princ === 'number') { Ep = r2(Math.max(0, xs.princ)); Ei = typeof xs.int === 'number' ? r2(Math.max(0, xs.int)) : r2(Math.max(0, want - Ep)); }
+          else if (xs && typeof xs.int === 'number') { Ei = r2(Math.max(0, want > 0 ? Math.min(xs.int, want) : xs.int)); Ep = r2(Math.max(0, want - Ei)); }
           else Ep = want;
           Ep = Math.min(Ep, bal[k]);
-          const cash = Ep + Ei;
-          if (cash > 0) {
-            bal[k] -= Ep;
+          const cash = r2(Ep + Ei);
+          if (cash > 0.004) {
+            bal[k] = r2(bal[k] - Ep);
             Object.assign(rec.loans[k], { extra: cash, extraInt: Ei, extraPrinc: Ep });
-            tot.extra += cash; tot.int += Ei; intBy[k] += Ei;
-            if (S.loans[k].comp) prevMortInt += Ei;            // возмещаются все фактически уплаченные проценты
+            tot.extra = r2(tot.extra + cash); tot.int = r2(tot.int + Ei); intBy[k] = r2(intBy[k] + Ei);
+            if (S.loans[k].comp) prevMortInt = r2(prevMortInt + Ei);
           }
         });
         if (entry && entry.sync) ids.forEach(k => {
-          if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) bal[k] = Math.max(0, entry.sync[k]);
+          if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) { bal[k] = r2(Math.max(0, entry.sync[k])); carry[k] = 0; }
         });
       } else if (!noPlan) {
         const budget = budgetFor(S, comp); rec.budget = budget;
-        let pool = budget - mins;
-        if (pool < 0) { rec.shortfall = -pool; pool = 0; }
-        if (m > 0 && st.bonus > 0 && new Date(date).getUTCMonth() + 1 === st.bonusMonth) { pool += st.bonus; rec.bonus = st.bonus; }
+        let pool = r2(budget - mins);
+        if (pool < 0) { rec.shortfall = r2(-pool); pool = 0; }
+        if (m > 0 && st.bonus > 0 && new Date(date).getUTCMonth() + 1 === st.bonusMonth) { pool = r2(pool + st.bonus); rec.bonus = st.bonus; }
         let order = orderFor(S, baseOrd, comp > 0.005);
-        const tg = opt.targets && opt.targets[m];          // план: в этом месяце досрочное сначала сюда
+        const tg = opt.targets && opt.targets[m];
         if (tg) order = [tg].concat(order.filter(x => x !== tg));
-        if (opt.extra && m === opt.extra.m) {               // деньги сверх плана: сначала в выбранный кредит, остаток — по плану
-          let lp = opt.extra.amount; rec.lumpBy = {};
+        if (opt.extra && m === opt.extra.m) {
+          let lp = r2(opt.extra.amount); rec.lumpBy = {};
           const o2 = opt.extra.target ? [opt.extra.target].concat(order.filter(x => x !== opt.extra.target)) : order;
           for (const k of o2) {
-            if (lp <= 0.005) break;
-            if (!(k in bal) || bal[k] <= 0.5) continue;
-            const a = Math.min(lp, bal[k]); bal[k] -= a; lp -= a;
-            rec.loans[k].extra += a; rec.loans[k].extraPrinc = (rec.loans[k].extraPrinc || 0) + a; tot.extra += a; rec.lumpBy[k] = a;
+            if (lp <= 0.004) break;
+            if (!(k in bal) || bal[k] <= 0.004) continue;
+            const a = Math.min(lp, bal[k]); bal[k] = r2(bal[k] - a); lp = r2(lp - a);
+            rec.loans[k].extra = r2(rec.loans[k].extra + a); rec.loans[k].extraPrinc = r2((rec.loans[k].extraPrinc || 0) + a); tot.extra = r2(tot.extra + a); rec.lumpBy[k] = a;
           }
         }
         for (const k of order) {
-          if (pool <= 0.005) break;
-          if (!(k in bal) || bal[k] <= 0.5) continue;
-          const a = Math.min(pool, bal[k]); bal[k] -= a; pool -= a;
-          rec.loans[k].extra += a; rec.loans[k].extraPrinc = (rec.loans[k].extraPrinc || 0) + a; tot.extra += a;
+          if (pool <= 0.004) break;
+          if (!(k in bal) || bal[k] <= 0.004) continue;
+          const a = Math.min(pool, bal[k]); bal[k] = r2(bal[k] - a); pool = r2(pool - a);
+          rec.loans[k].extra = r2(rec.loans[k].extra + a); rec.loans[k].extraPrinc = r2((rec.loans[k].extraPrinc || 0) + a); tot.extra = r2(tot.extra + a);
         }
       }
     }
-    ids.forEach(k => { rec.loans[k].bal = bal[k]; if (bal[k] <= 0.5 && ends[k] === undefined && m >= startM(S.loans[k]) && S.loans[k].bal0 > 0.5) ends[k] = m; });
+    ids.forEach(k => { rec.loans[k].bal = bal[k]; if (bal[k] <= 0.004 && carry[k] <= 0.004 && ends[k] === undefined && m >= startM(S.loans[k]) && S.loans[k].bal0 > 0.004) ends[k] = m; });
     months.push(rec);
-    if (m >= maxStart && ids.every(k => bal[k] <= 0.5)) break;
+    if (m >= maxStart && ids.every(k => bal[k] <= 0.004 && carry[k] <= 0.004)) break;
   }
-  tot.comp = months.reduce((s, r) => s + (r.m > 0 ? r.comp : 0), 0);   // компенсация за октябрь (m=0) относится к процентам до начала учёта
+  tot.comp = r2(months.reduce((s, r) => s + (r.m > 0 ? r.comp : 0), 0));
   return { months, ends, tot, intBy, lastLogged };
 }
 function balancesAt(S, sim, m) {
@@ -393,7 +399,7 @@ function monthAtDate(sim, ms) { let r = -1; for (const x of sim.months) { if (x.
 
 // ---------- интерфейс ----------
 const KEY = 'kredit-tracker-v1';
-let S, storageOk = true, ui = { tab: 'plan', month: null, extra: 0, det: {}, flash: '' };
+let S, storageOk = true, ui = { tab: 'plan', month: null, extra: 0, sliceMode: 'plan', det: {}, flash: '' };
 const $ = (s) => document.querySelector(s);
 // Тема: по умолчанию светлая, выбор запоминается на этом устройстве (тот же ключ, что в калькуляторе).
 const THEME_KEY = 'prepay-calc-theme';
@@ -510,6 +516,12 @@ function merge(base, add) {
     base.loans = nl;
   }
   if (add.log) base.log = add.log;
+  if (add.settings && add.settings.budgetExtra === undefined && Object.keys(base.loans).length > 0 && base.settings.budget > 0) {
+    const mins = Object.values(base.loans).reduce((q, l) => q + (l.bal0 > 0.5 ? Number(l.pay) || 0 : 0), 0);
+    const comp0 = base.settings.compOn && Object.values(base.loans).some(l => l.comp) ? Number(base.settings.compFirst) || 0 : 0;
+    base.settings.budget = Math.max(0, Math.round(base.settings.budget + comp0 - mins));
+  }
+  base.settings.budgetExtra = true;
   syncIds(base);
   return base;
 }
@@ -622,6 +634,7 @@ function renderPay() {
         <tr><th>внесено всего, ₽</th><th>из него в проценты, ₽</th><th>из него в основной долг, ₽</th></tr>
       </thead>
       <tbody>${rows}</tbody></table></div>
+    <div class="kv" id="paySumLine" style="margin-top:10px"><span>Итого досрочно в этом месяце</span><b id="paySumVal">—</b></div>
     <div class="row">
       <button class="btn" id="btnPlan">Подставить план</button>
       <span class="note" style="margin:0">или раздать сумму по приоритету:</span>
@@ -633,7 +646,7 @@ function renderPay() {
       <button class="btn danger" id="btnClear">Очистить месяц</button>
     </div>
     <div class="note"><b>Платёж по графику</b> считается сам (проценты по дням, как в банке).<br>
-      <b>Досрочный платёж:</b> если вы внесли его 28-го сразу после списания, он целиком уходит в основной долг, и графы «из него в проценты / в основной долг» можно не заполнять. Если вносили в другой день (например 15-го), банк мог часть взять в проценты: впишите, как он разделил. Достаточно заполнить одну из двух граф, вторая посчитается как остаток от суммы. Проценты из досрочного тоже идут в расчёт процентов и компенсации по ипотеке.<br>
+      <b>Досрочный платёж:</b> если вы внесли его ${PAYDAY}-го сразу после списания, он целиком уходит в основной долг, и графы «из него в проценты / в основной долг» можно не заполнять. Если вносили в другой день, банк мог часть взять в проценты: впишите, как он разделил. Достаточно заполнить одну из двух граф, вторая посчитается как остаток от суммы. Проценты из досрочного тоже идут в расчёт процентов и компенсации по ипотеке.<br>
       Если разбивки нет, хватит «Остатка по банку после всего» (строка из «Графика платежей»). Месяц, сохранённый пустым, считается месяцем без досрочных.</div>
   </section>
   <section class="card">
@@ -668,10 +681,41 @@ function better(a, b, eps, goal) {
   if (goal === 'free') { if (Math.abs(a.area - b.area) > 1) return a.area < b.area; return a.net < b.net - eps; } if (a.net < b.net - eps) return true; return Math.abs(a.net - b.net) <= eps && eps === 0 && a.end < b.end; }
 function permutations(a) { if (a.length <= 1) return [a]; const r = []; a.forEach((x, i) => permutations(a.filter((_, j) => j !== i)).forEach(p => r.push([x].concat(p)))); return r; }
 function bestOrder(goal) {
-  const ids = DISPLAY.filter(k => S.loans[k].bal0 > 0.5), byRate = ids.slice().sort((a, b) => S.loans[b].rate - S.loans[a].rate);
-  if (ids.length < 2 || ids.length > 6) return byRate;
+  const ids = DISPLAY.filter(k => S.loans[k].bal0 > 0.004);
+  if (ids.length < 2) return ids;
+  const evalO = (o) => ({ o, m: metr(simulate(S, false, false, { order: o })) });
+  if (ids.length <= 4) {
+    let best = null;
+    permutations(ids).forEach(o => { const r = evalO(o); if (!best || better(r.m, best.m, 0, goal)) best = r; });
+    return best.o;
+  }
+  const byRate = ids.slice().sort((a, b) => S.loans[b].rate - S.loans[a].rate);
+  const byBal = ids.slice().sort((a, b) => S.loans[a].bal0 - S.loans[b].bal0);
+  const byRatio = ids.slice().sort((a, b) => (S.loans[b].pay / Math.max(1, S.loans[b].bal0)) - (S.loans[a].pay / Math.max(1, S.loans[a].bal0)));
+  const seeds = [byRate, byBal, byRatio, baseOrder(S).filter(k => ids.includes(k))];
   let best = null;
-  [byRate].concat(permutations(ids)).forEach(o => { const m = metr(simulate(S, false, false, { order: o })); if (!best || better(m, best.m, 0, goal)) best = { o, m }; });
+  const seen = new Set();
+  for (const s0 of seeds) {
+    const k0 = s0.join(',');
+    if (seen.has(k0)) continue;
+    seen.add(k0);
+    let cur = evalO(s0), improved = true;
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < cur.o.length; i++) {
+        for (let j = i + 1; j < cur.o.length; j++) {
+          const cand = cur.o.slice();
+          [cand[i], cand[j]] = [cand[j], cand[i]];
+          const kc = cand.join(',');
+          if (seen.has(kc)) continue;
+          seen.add(kc);
+          const r = evalO(cand);
+          if (better(r.m, cur.m, 0, goal)) { cur = r; improved = true; }
+        }
+      }
+    }
+    if (!best || better(cur.m, best.m, 0, goal)) best = cur;
+  }
   return best.o;
 }
 // Кто первым получает досрочное в месяце m по плану
@@ -701,7 +745,7 @@ function buildPlan(goal) {
     for (const t of DISPLAY) {
       if (t === prim || !(r.loans[t].afterPay > 0.5)) continue;
       const x = tryT(t);
-      if (better(x.mt, cm, !prev || t === prev ? 1000 : 5000)) { targets[m] = t; cur = x.sim; cm = x.mt; prim = t; }
+      if (better(x.mt, cm, !prev || t === prev ? 1000 : 5000, goal)) { targets[m] = t; cur = x.sim; cm = x.mt; prim = t; }
     }
   }
   P.sim = cur; P.m = cm;
@@ -813,7 +857,8 @@ document.addEventListener('toggle', (e) => { if (e.target.id) ui.det[e.target.id
 
 // ---------- вкладка «Срез на дату» ----------
 function renderSlice() {
-  const c = ctx(), ids = DISPLAY, ms = isoMs(S.settings.slice), m = monthAtDate(c.sim, ms);
+  const usePlan = ui.sliceMode !== 'fact';
+  const c = ctx(usePlan), ids = DISPLAY, ms = isoMs(S.settings.slice), m = monthAtDate(c.sim, ms);
   const pb = balancesAt(S, c.sim, m), bb = balancesAt(S, c.base, m);
   const next = c.sim.months[m + 1];
   const isForecast = c.sim.months.slice(0, m + 1).some(r => !r.fact);
@@ -835,25 +880,37 @@ function renderSlice() {
       ${mortInt > 0 ? `<div class="kv"><span>Проценты по кредитам с компенсацией в этом месяце${compN > 0 ? ' (возмещает работодатель)' : ' (платите сами)'}</span><span>${money(mortInt)}</span></div>` : ''}
     </section>`;
   } else after = `<section class="card"><div class="alert ok">К этой дате все кредиты закрыты.</div></section>`;
-  const lastComp = [...c.sim.months].reverse().find(r => r.comp > 0 && r.date <= ms);
   const compGot = c.sim.months.filter(r => r.date <= ms && r.m > 0).reduce((s, r) => s + r.comp, 0);
   const compLeft = Math.max(0, S.settings.compLimit - compGot);
   const ends = ids.map(k => `<tr><td>${esc(S.loans[k].name)}</td><td>${c.sim.ends[k] !== undefined ? label(c.sim.ends[k]) : '—'}</td><td>${c.base.ends[k] !== undefined ? label(c.base.ends[k]) : '—'}</td></tr>`).join('');
+  const compChip = S.settings.compOn && S.settings.compEnd
+    ? `<button class="btn small" data-slice="${esc(S.settings.compEnd)}">Конец компенсации ${S.settings.compEnd.split('-').reverse().join('.')}</button>`
+    : '';
+  const modeSeg = `<div class="goalseg" style="margin-bottom:12px">
+    <button data-slicemode="plan" aria-pressed="${usePlan}"><b>По плану</b><small>С учётом будущих досрочных по стратегии</small></button>
+    <button data-slicemode="fact" aria-pressed="${!usePlan}"><b>Только внесённые</b><small>Без прогноза будущих досрочных</small></button>
+  </div>`;
+  const forecastAlert = !isForecast
+    ? '<div class="alert ok">Срез целиком по отмеченным вами месяцам.</div>'
+    : (usePlan
+      ? '<div class="alert">В срез входят будущие месяцы: по ним учтён прогноз досрочных по вашему плану.</div>'
+      : '<div class="alert">В срез входят месяцы, которые вы ещё не отметили: по ним учтены только платежи по графику, без новых досрочных.</div>');
   return `
   <section class="card"><h2>Срез на дату</h2>
+    ${modeSeg}
     <div class="row" style="margin-top:0"><label class="f" style="margin:0">Дата среза<input type="date" id="sliceDate" value="${S.settings.slice}"></label></div>
-    <div class="chips"><button class="btn small" data-slice="2029-03-31">Конец компенсации 31.03.2029</button>
+    <div class="chips">${compChip}
       <button class="btn small" data-slice="2027-12-31">31.12.2027</button><button class="btn small" data-slice="2028-12-31">31.12.2028</button>
       <button class="btn small" data-slice="${new Date().toISOString().slice(0, 10)}">Сегодня</button></div>
-    ${isForecast ? '<div class="alert">В срез входят месяцы, которые вы ещё не отметили: по ним учтены только платежи по графику, без новых досрочных.</div>' : '<div class="alert ok">Срез целиком по отмеченным вами месяцам.</div>'}
+    ${forecastAlert}
     <div class="note" style="margin:0 0 8px">Последний платёж до этой даты: ${m >= 0 ? labelFull(m) : 'ещё не было'} (остаток после платежа и досрочных).</div>
-    <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>Остаток по трекеру</th><th>Без досрочных</th><th>Разница</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>${usePlan ? 'Остаток по плану' : 'Остаток по факту'}</th><th>Без досрочных</th><th>Разница</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="note">Компенсация работодателя к этой дате получена: ${money(compGot)}, остаток лимита: ${money(compLeft)}${S.settings.compOn ? '' : ' (компенсация выключена в настройках)'}.</div>
   </section>
   ${after}
   <section class="card"><h2>Когда закроются кредиты</h2>
-    <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>С учётом внесённых</th><th>Без досрочных</th></tr></thead><tbody>${ends}</tbody></table></div></section>
-  <section class="card"><h2>Общий долг и дата среза</h2>${chartSVG(c, m, dd)}</section>`;
+    <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>${usePlan ? 'По плану' : 'С учётом внесённых'}</th><th>Без досрочных</th></tr></thead><tbody>${ends}</tbody></table></div></section>
+  <section class="card"><h2>Общий долг и дата среза</h2>${chartSVG(c, m, dd, usePlan ? 'по плану' : 'с вашими внесёнными взносами')}</section>`;
 }
 
 // ---------- вкладка «Настройки» ----------
@@ -865,10 +922,13 @@ function renderSet() {
     <td><input type="text" inputmode="decimal" data-l="${k}" data-f="bal0" value="${moneyIn(L.bal0)}"></td>
     <td><select data-l="${k}" data-f="comp"><option value="0" ${!L.comp ? 'selected' : ''}>нет</option><option value="1" ${L.comp ? 'selected' : ''}>да</option></select></td>
     <td><button class="btn small danger" data-act="delloan" data-id="${k}">Удалить</button></td></tr>`; }).join('');
+  const lowPayWarns = DISPLAY.filter(k => S.loans[k].bal0 > 0.5 && S.loans[k].pay <= S.loans[k].bal0 * (S.loans[k].rate / 1200)).map(k =>
+    `<div class="alert bad">Платёж по кредиту «${esc(S.loans[k].name)}» (${money(S.loans[k].pay)}) меньше ежемесячных процентов (~${money(S.loans[k].bal0 * S.loans[k].rate / 1200)}). Проверьте сумму платежа.</div>`).join('');
   const minsNow = DISPLAY.reduce((q, k) => q + (S.loans[k].bal0 > 0.5 ? S.loans[k].pay : 0), 0), compNow = st.compOn && DISPLAY.some(k => S.loans[k].comp) ? st.compFirst : 0;
   const monthSel = MONTHS_FULL.map((n, i) => `<option value="${i + 1}" ${st.bonusMonth === i + 1 ? 'selected' : ''}>${n}</option>`).join('');
   return `
   <section class="card"><h2>Кредиты</h2>
+    ${lowPayWarns}
     <div class="table-scroll"><table><thead><tr><th>Название</th><th>Ставка, %</th><th>Платёж в месяц, ₽</th><th>Основной долг на ${baseLabel()}, ₽</th><th>Проценты возмещает работодатель</th><th></th></tr></thead><tbody>${lrows}</tbody></table></div>
     <div class="row"><button class="btn" id="btnAddLoan">+ Добавить кредит</button></div>
     <div class="note">Основной долг на ${baseLabel()} — это остаток после последнего платежа до начала учёта, без накопленных процентов. Если кредит оформлен позже — укажите сумму кредита и месяц первого платежа в блоке «Дата начала учёта». Менять числа у существующих нужно, только если банк пересчитал график. Удаление кредита стирает и его отметки в истории.</div></section>
@@ -911,7 +971,30 @@ function renderSet() {
 }
 
 // ---------- события ----------
+function updatePaySum() {
+  const el = $('#paySumVal');
+  if (!el) return;
+  let sum = 0;
+  DISPLAY.forEach(k => {
+    const e = $('#ex_' + k);
+    if (!e || e.disabled) return;
+    const ev = parseNum(e.value);
+    if (ev && ev > 0) sum += ev;
+    else {
+      const xi = parseNum(($('#ei_' + k) || {}).value), xp = parseNum(($('#ep_' + k) || {}).value);
+      if ((xi && xi > 0) || (xp && xp > 0)) sum += (xi || 0) + (xp || 0);
+    }
+  });
+  el.textContent = sum > 0.005 ? money(sum) : '0 ₽';
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id && /^(ex_|ei_|ep_)/.test(e.target.id)) updatePaySum();
+});
 function render() {
+  const act = document.activeElement;
+  const focusSel = act && act.dataset && act.dataset.l && act.dataset.f
+    ? `[data-l="${act.dataset.l}"][data-f="${act.dataset.f}"]`
+    : (act && act.dataset && act.dataset.s ? `[data-s="${act.dataset.s}"]` : null);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const isCalc = ui.tab === 'calc';                      // калькулятор живёт в своём окне-вкладке и не сбрасывается при переключении
   $('#view').hidden = isCalc; $('#calcWrap').hidden = !isCalc;
@@ -919,6 +1002,8 @@ function render() {
   const v = $('#view');
   v.innerHTML = ui.tab === 'set' ? renderSet() : !hasDebt() ? emptyCard() : ui.tab === 'pay' ? renderPay() : ui.tab === 'slice' ? renderSlice() : renderPlan();
   labelTables(v);
+  if (ui.tab === 'pay') updatePaySum();
+  if (focusSel) { const el = v.querySelector(focusSel); if (el) el.focus(); }
 }
 // На узком экране таблицы показываются карточками: каждой ячейке нужна подпись из заголовка столбца
 function labelTables(root) {
@@ -942,6 +1027,7 @@ document.addEventListener('click', (e) => {
     const rec = ctx(true).sim.months[ui.month]; if (!rec) return;
     DISPLAY.forEach(k => { ['#ei_', '#ep_'].forEach(p => { const x = $(p + k); if (x && !x.disabled) x.value = ''; }); });
     DISPLAY.forEach(k => { const i = $('#ex_' + k); if (i && !i.disabled) i.value = rec.loans[k].extra > 0.5 ? moneyIn(Math.round(rec.loans[k].extra * 100) / 100) : ''; });
+    updatePaySum();
     return;
   }
   if (t.id === 'btnDist') {
@@ -952,11 +1038,13 @@ document.addEventListener('click', (e) => {
       const i = $('#ex_' + k); if (!i || i.disabled || left <= 0) continue;
       const a = Math.min(left, rec.loans[k].afterPay); if (a > 0) { i.value = moneyIn(Math.round(a * 100) / 100); left -= a; }
     }
+    updatePaySum();
     return;
   }
   if (t.dataset.act === 'edit') { ui.month = Number(t.dataset.m); render(); window.scrollTo(0, 0); return; }
   if (t.dataset.goto) { ui.tab = t.dataset.goto; if (t.dataset.m) ui.month = Number(t.dataset.m); render(); window.scrollTo(0, 0); return; }
   if (t.dataset.goal) { S.settings.goal = t.dataset.goal === 'save' ? 'save' : 'free'; save(); render(); return; }
+  if (t.dataset.slicemode) { ui.sliceMode = t.dataset.slicemode === 'fact' ? 'fact' : 'plan'; render(); return; }
   if (t.id === 'btnFollow' || t.id === 'btnFollow2') {      // отметить месяц по плану (+ сумма сверх плана)
     const m = Number(t.dataset.m), r = buildPlan().sim.months[m]; if (!r) return;
     const e = { extra: {}, done: true };
@@ -985,7 +1073,7 @@ document.addEventListener('click', (e) => {
     Object.keys(S.log).forEach(k => { const e = S.log[k]; ['extra', 'sync', 'split', 'xsplit'].forEach(f => { if (e && e[f]) delete e[f][id]; }); });
     syncIds(S); save(); render(); return;
   }
-  if (t.dataset.act === 'del') { delete S.log[keyOf(Number(t.dataset.m))]; save(); render(); return; }
+  if (t.dataset.act === 'del') { const mm = Number(t.dataset.m); if (!confirm('Удалить отметку за ' + labelFull(mm) + '?')) return; delete S.log[keyOf(mm)]; save(); render(); return; }
   if (t.dataset.slice) { S.settings.slice = t.dataset.slice; save(); render(); return; }
   if (t.id === 'btnCopyBackup') {
     const field = $('#backupText'), status = $('#backupStatus');
