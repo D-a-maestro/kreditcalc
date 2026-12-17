@@ -749,9 +749,6 @@ function buildPlan(goal) {
     }
   }
   P.sim = cur; P.m = cm;
-  // зависит ли лучший кредит для денег сверх плана от суммы
-  const mNow = nextPaymentM();
-  P.anyAmount = [10000, 50000, 200000].every(a => { const ad = extraAdvice(P, mNow, a); return !ad || !ad.t || ad.t === primaryAt(P, cur, mNow); });
   planCache[goal] = { key, val: P };
   return P;
 }
@@ -795,16 +792,25 @@ function renderPlan() {
   const short = r.shortfall > 1 ? `<div class="alert bad">В этом месяце не хватает ${money(r.shortfall)} на платежи по графику.</div>` : '';
   const noExtra = te < 0.5 && !short ? `<div class="note">Досрочных в этом месяце нет: на кредиты отведено ${money(r.budget)}, а платежи по графику — ${money(tp)}. Сумму можно изменить в «Исходных данных».</div>` : '';
   const prim = primaryAt(P, sim, mNow);
-  const extraBlock = !prim ? '' : P.anyAmount
-    ? `<div class="note">Появились деньги сверх плана? Любую сумму вносите туда же: <b>${esc(S.loans[prim].name)}</b>. Если этот кредит закроется, остаток — в следующий по плану.</div>`
-    : `<h2 style="margin-top:22px">Есть деньги сверх плана?</h2>
-       <div class="row" style="margin-top:0"><input type="text" inputmode="decimal" id="extraAmt" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="сумма, ₽"></div>
-       <div id="extraBox" style="margin-top:12px">${extraHtml()}</div>`;
+  const extraBlock = !prim ? '' : `<section class="card">
+    <h2>Появилась разовая сумма?</h2>
+    <div class="note" style="margin-top:0">Премия, продажа имущества или свободные деньги — введите сумму, и трекер распределит её по самому выгодному маршруту.</div>
+    <div class="row"><input type="text" inputmode="decimal" id="extraAmt" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="например, 500 000"></div>
+    <div class="chips">
+      <button class="btn small" data-xchip="100000">+ 100 000</button>
+      <button class="btn small" data-xchip="300000">+ 300 000</button>
+      <button class="btn small" data-xchip="500000">+ 500 000</button>
+      ${ui.extra > 0 ? '<button class="btn small danger" data-xchip="0">Сбросить</button>' : ''}
+    </div>
+    <div id="extraBox" style="margin-top:10px">${extraHtml()}</div>
+  </section>`;
+  const quickBudget = `<div class="row" style="margin-top:0;margin-bottom:14px">
+    <label class="f" style="margin:0;flex:1 1 220px">Досрочно в месяц сверх графика, ₽<input type="text" inputmode="decimal" data-s="budget" value="${moneyIn(S.settings.budget)}"></label>
+  </div>`;
   const month = `<section class="card"><h2>В этом месяце — ${labelFull(mNow)}</h2>${short}
     <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>По графику</th><th>Досрочно</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Итого</td><td>${money(tp)}</td><td>${te > 0.5 ? money(te) : '—'}</td></tr></tbody></table></div>${noExtra}${r.bonus > 0 && te > 0.5 ? '<div class="note">В досрочное входит премия ' + money(r.bonus) + '.</div>' : ''}
-    <div class="row"><button class="btn" id="btnFollow" data-m="${mNow}">Внёс по плану</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внёс по-другому</button></div>
-    ${extraBlock}</section>`;
+    <div class="row"><button class="btn" id="btnFollow" data-m="${mNow}">Внёс по плану</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внёс по-другому</button></div></section>`;
   // стратегия по этапам
   const stages = [];
   for (let m = mNow; m < sim.months.length; m++) {
@@ -828,12 +834,12 @@ function renderPlan() {
   const goalTxt = P.goal === 'free'
     ? 'Сначала закрываются кредиты, которые освобождают больше денег в месяц — появляется запас на непредвиденное.'
     : 'Деньги идут туда, где экономят больше всего процентов.';
-  const strat = `<section class="card"><h2>Стратегия</h2>${goalSeg}${defW}
+  const strat = `<section class="card"><h2>Стратегия и маршрут</h2>${quickBudget}${goalSeg}${defW}
     <ul style="margin:0 0 6px;padding-left:20px;line-height:1.8">${stTxt || '<li>Досрочных по плану нет — только платежи по графику.</li>'}</ul>
-    <div class="note" style="margin-top:4px">${goalTxt}${ce ? ' План учитывает окончание компенсации, чтобы потом хватало денег на платежи.' : ''}</div>
+    <div class="note" style="margin-top:4px">${goalTxt}${ce ? ' План учитывает окончание компенсации (' + S.settings.compEnd.split('-').reverse().join('.') + '), чтобы потом хватало денег на платежи.' : ''}</div>
     <div class="table-scroll" style="margin-top:12px"><table><thead><tr><th>Кредит</th><th>Ставка</th><th>Остаток сейчас</th><th>Закроется по плану</th><th>Без досрочных</th></tr></thead><tbody>${closeRows}</tbody></table></div>
     ${chartSVG({ sim, base: none }, ce ? monthAtDate(sim, isoMs(S.settings.compEnd)) : undefined, ce ? 'конец компенсации' : '', 'по плану')}</section>`;
-  return flash + hero + totals + month + strat;
+  return flash + hero + totals + strat + extraBlock + month;
 }
 function extraHtml() {
   const amt = ui.extra > 0 ? ui.extra : 0; ui.extraShown = amt;
@@ -841,8 +847,13 @@ function extraHtml() {
   const P = buildPlan(), mNow = nextPaymentM(), a = extraAdvice(P, mNow, amt);
   if (!a || !a.parts.length) return '<div class="note" style="margin:0">Вносить некуда — кредиты закрыты.</div>';
   const sv = P.m.net - a.m.net, mo = P.m.end - a.m.end;
-  return `<div style="font-size:17px;font-weight:600;letter-spacing:-0.02em">${a.parts.map(x => esc(S.loans[x.k].name) + ' — ' + money(x.v)).join('<br>')}</div>
-    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'Проценты меньше ещё на ' + money(sv) : ''}${sv > 0.5 && mo > 0 ? ', ' : ''}${mo > 0 ? 'срок короче на ' + monthsText(mo) : ''}</div>
+  const rNow = P.sim.months[mNow];
+  const lines = a.parts.map(x => {
+    const closes = rNow && rNow.loans[x.k] && x.v >= rNow.loans[x.k].afterPay - 0.5;
+    return `${esc(S.loans[x.k].name)} — <b class="pos">${money(x.v)}</b>${closes ? ' <span class="badge" style="margin-left:6px">закроется полностью</span>' : ''}`;
+  }).join('<br>');
+  return `<div style="font-size:16.5px;line-height:1.8">${lines}</div>
+    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'Проценты меньше ещё на <b>' + money(sv) + '</b>' : ''}${sv > 0.5 && mo > 0 ? ', ' : ''}${mo > 0 ? 'срок короче ещё на <b>' + monthsText(mo) + '</b>' : ''}</div>
     <button class="btn small" id="btnFollow2" data-m="${mNow}" data-add="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Внёс план и эту сумму</button>`;
 }
 let extraTimer = null;
@@ -916,11 +927,12 @@ function renderSlice() {
 // ---------- вкладка «Настройки» ----------
 function renderSet() {
   const st = S.settings;
+  const showCompCol = Boolean(st.compOn || DISPLAY.some(k => S.loans[k].comp));
   const lrows = DISPLAY.map(k => { const L = S.loans[k]; return `<tr><td><input class="l" type="text" data-l="${k}" data-f="name" value="${esc(L.name)}"></td>
     <td><input type="text" inputmode="decimal" data-l="${k}" data-f="rate" value="${L.rate}"></td>
     <td><input type="text" inputmode="decimal" data-l="${k}" data-f="pay" value="${moneyIn(L.pay)}"></td>
     <td><input type="text" inputmode="decimal" data-l="${k}" data-f="bal0" value="${moneyIn(L.bal0)}"></td>
-    <td><select data-l="${k}" data-f="comp"><option value="0" ${!L.comp ? 'selected' : ''}>нет</option><option value="1" ${L.comp ? 'selected' : ''}>да</option></select></td>
+    ${showCompCol ? `<td><select data-l="${k}" data-f="comp"><option value="0" ${!L.comp ? 'selected' : ''}>нет</option><option value="1" ${L.comp ? 'selected' : ''}>да</option></select></td>` : ''}
     <td><button class="btn small danger" data-act="delloan" data-id="${k}">Удалить</button></td></tr>`; }).join('');
   const lowPayWarns = DISPLAY.filter(k => S.loans[k].bal0 > 0.5 && S.loans[k].pay <= S.loans[k].bal0 * (S.loans[k].rate / 1200)).map(k =>
     `<div class="alert bad">Платёж по кредиту «${esc(S.loans[k].name)}» (${money(S.loans[k].pay)}) меньше ежемесячных процентов (~${money(S.loans[k].bal0 * S.loans[k].rate / 1200)}). Проверьте сумму платежа.</div>`).join('');
@@ -929,7 +941,7 @@ function renderSet() {
   return `
   <section class="card"><h2>Кредиты</h2>
     ${lowPayWarns}
-    <div class="table-scroll"><table><thead><tr><th>Название</th><th>Ставка, %</th><th>Платёж в месяц, ₽</th><th>Основной долг на ${baseLabel()}, ₽</th><th>Проценты возмещает работодатель</th><th></th></tr></thead><tbody>${lrows}</tbody></table></div>
+    <div class="table-scroll"><table><thead><tr><th>Название</th><th>Ставка, %</th><th>Платёж в месяц, ₽</th><th>Основной долг на ${baseLabel()}, ₽</th>${showCompCol ? '<th>Проценты возмещает работодатель</th>' : ''}<th></th></tr></thead><tbody>${lrows}</tbody></table></div>
     <div class="row"><button class="btn" id="btnAddLoan">+ Добавить кредит</button></div>
     <div class="note">Основной долг на ${baseLabel()} — это остаток после последнего платежа до начала учёта, без накопленных процентов. Если кредит оформлен позже — укажите сумму кредита и месяц первого платежа в блоке «Дата начала учёта». Менять числа у существующих нужно, только если банк пересчитал график. Удаление кредита стирает и его отметки в истории.</div></section>
   <section class="card"><h2>Сколько можете отдавать на кредиты</h2>
@@ -1045,6 +1057,16 @@ document.addEventListener('click', (e) => {
   if (t.dataset.goto) { ui.tab = t.dataset.goto; if (t.dataset.m) ui.month = Number(t.dataset.m); render(); window.scrollTo(0, 0); return; }
   if (t.dataset.goal) { S.settings.goal = t.dataset.goal === 'save' ? 'save' : 'free'; save(); render(); return; }
   if (t.dataset.slicemode) { ui.sliceMode = t.dataset.slicemode === 'fact' ? 'fact' : 'plan'; render(); return; }
+  if (t.dataset.xchip !== undefined) {
+    const v = Number(t.dataset.xchip);
+    ui.extra = v === 0 ? 0 : Math.round(((ui.extra || 0) + v) * 100) / 100;
+    const inp = $('#extraAmt');
+    if (inp) inp.value = ui.extra ? moneyIn(ui.extra) : '';
+    const box = $('#extraBox');
+    if (box) box.innerHTML = extraHtml();
+    if (v === 0 || !document.querySelector('[data-xchip="0"]')) render();
+    return;
+  }
   if (t.id === 'btnFollow' || t.id === 'btnFollow2') {      // отметить месяц по плану (+ сумма сверх плана)
     const m = Number(t.dataset.m), r = buildPlan().sim.months[m]; if (!r) return;
     const e = { extra: {}, done: true };
