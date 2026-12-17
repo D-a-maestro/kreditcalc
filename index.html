@@ -69,28 +69,42 @@
 body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased; padding:8px 16px 48px; }
 button { font:inherit; color:inherit; }
 .wrap { max-width:1280px; margin:0 auto; }
-.top { height:72px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
+.top { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:8px 0; margin-bottom:16px; flex-wrap:wrap; }
 .brand { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:700; letter-spacing:-0.02em; }
-.mark { width:36px; height:36px; border-radius:11px; background:var(--hero-bg); color:var(--lime); display:grid; place-items:center; }
+.mark { width:34px; height:34px; border-radius:10px; background:var(--hero-bg); color:var(--lime); display:grid; place-items:center; flex:none; }
 .mark svg { display:block; }
-.head-right { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-.theme-btn { display:flex; align-items:center; gap:8px; border:1px solid var(--line-strong); background:transparent; color:var(--ink); border-radius:999px; padding:9px 14px; font-size:15px; font-weight:600; cursor:pointer; }
+.head-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.theme-btn { display:flex; align-items:center; gap:7px; border:1px solid var(--line-strong); background:transparent; color:var(--ink); border-radius:999px; padding:7px 12px; font-size:14px; font-weight:600; cursor:pointer; }
 .theme-btn:hover { background:var(--surface); }
 .theme-btn .i-sun { display:none; }
 .theme-btn[aria-pressed="true"] .i-sun { display:block; }
 .theme-btn[aria-pressed="true"] .i-moon { display:none; }
-.hello { padding:26px 0 20px; }
-.eyebrow { text-transform:uppercase; letter-spacing:.14em; font-size:13px; font-weight:700; color:var(--soft-ink); margin:0 0 10px; }
-h1 { font-size:clamp(28px,4.4vw,44px); font-weight:600; line-height:1.06; letter-spacing:-0.04em; margin:0; text-wrap:balance; }
-h1 span { color:var(--accent-text); }
-.sub { color:var(--muted); font-size:15.5px; line-height:1.6; margin-top:10px; max-width:720px; }
-.badge { font-size:13px; font-weight:600; padding:5px 12px; border-radius:999px; background:var(--brand-soft); color:var(--brand); white-space:nowrap; }
+.badge { font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:var(--brand-soft); color:var(--brand); white-space:nowrap; }
 .badge.warn { background:var(--warn-bg); color:var(--warn); }
-.tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; background:var(--seg-bg); border-radius:11px; padding:4px; margin-bottom:20px; }
-.tabs button { border:0; background:transparent; color:var(--muted); font-size:15px; font-weight:550; min-height:38px; border-radius:8px; padding:6px 10px; cursor:pointer; line-height:1.2; }
+.tabs { display:inline-grid; grid-auto-flow:column; grid-auto-columns:auto; gap:3px; background:var(--seg-bg); border-radius:11px; padding:4px; }
+.tabs button { border:0; background:transparent; color:var(--muted); font-size:14.5px; font-weight:550; min-height:34px; border-radius:8px; padding:6px 14px; cursor:pointer; line-height:1.2; white-space:nowrap; }
 .tabs button:hover { color:var(--ink); }
 .tabs button.on { background:var(--surface); color:var(--ink); font-weight:650; box-shadow:0 2px 6px rgba(40,65,30,.08); }
-@media (max-width:640px){ .tabs { grid-auto-flow:row; grid-template-columns:1fr 1fr; } }
+.plan-grid { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); align-items:start; }
+@media (min-width:960px){ .plan-grid { grid-template-columns:380px minmax(0,1fr); } }
+.plan-col { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.plan-col > .card, .plan-col > .hero { margin-bottom:0; }
+.range { --fill:25%; -webkit-appearance:none; appearance:none; width:100%; height:4px; margin:10px 0 4px; border-radius:4px; cursor:pointer; background:linear-gradient(to right, var(--c-new) var(--fill), var(--line) var(--fill)); }
+.range::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--ink); border:3px solid var(--surface); box-shadow:0 0 0 1px var(--c-new); }
+.range::-moz-range-thumb { width:11px; height:11px; border-radius:50%; background:var(--ink); border:3px solid var(--surface); box-shadow:0 0 0 1px var(--c-new); }
+.loan-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
+.lcard { border:1px solid var(--line); background:var(--field); border-radius:18px; padding:16px; display:grid; gap:10px; }
+.lcard-top { display:flex; gap:8px; align-items:center; }
+.lcard-top input { font-weight:650; text-align:left; background:var(--surface); }
+.lcard-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.lcard-grid label.f { margin:0; font-size:13px; }
+.lcard-grid input, .lcard-grid select { height:40px; font-size:15.5px; background:var(--surface); }
+.toggle-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.toggle-row h2 { margin:0; }
+.pill-toggle { border:1px solid var(--line-strong); background:var(--field); color:var(--muted); border-radius:999px; padding:6px 12px; font-size:13.5px; font-weight:600; cursor:pointer; }
+.pill-toggle[aria-pressed="true"] { background:var(--pos-soft); color:var(--pos); border-color:var(--pos-line); }
+.slice-box { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+.calc-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
 .card { background:var(--surface); border:1px solid var(--line); border-radius:24px; padding:22px; margin-bottom:18px; min-width:0; }
 .card h2 { font-size:18px; font-weight:650; letter-spacing:-0.03em; margin:0 0 14px; }
 .hero { background:var(--hero-bg); color:var(--hero-ink); border-radius:24px; padding:28px; margin-bottom:18px; position:relative; overflow:hidden; }
@@ -170,10 +184,9 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
   body { padding:0 12px 32px; }
   .top { height:58px; } .brand { font-size:16px; } .mark { width:32px; height:32px; }
   #storage, .hello { display:none; }
-  .theme-btn { padding:7px 10px; font-size:0; gap:0; } .theme-btn svg { width:17px; height:17px; }
-  .tabs { position:sticky; top:0; z-index:5; display:flex; overflow-x:auto; scrollbar-width:none; margin:10px -12px 14px; border-radius:0; padding:6px 12px; }
-  .tabs::-webkit-scrollbar { display:none; }
-  .tabs button { flex:0 0 auto; padding:8px 14px; }
+  #themeBtn { padding:7px 10px; font-size:0; gap:0; } #themeBtn svg { width:17px; height:17px; }
+  .top .tabs { order:3; width:100%; display:grid; grid-template-columns:repeat(3,1fr); margin:6px 0 0; }
+  .top .tabs button { padding:8px 6px; font-size:14px; }
   .card, .hero { border-radius:20px; padding:16px; margin-bottom:12px; }
   .hero .grid { grid-template-columns:1fr 1fr; gap:14px; } .hero .grid > div:first-child { grid-column:1 / -1; }
   .hero .v { font-size:26px; }
@@ -198,11 +211,17 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 6h4v4h4v4h4v4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 6h4v4h4v4h4v4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span>Кредитный трекер</span>
     </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="plan">Мой план</button>
+      <button data-tab="pay">Платежи</button>
+      <button data-tab="set">Кредиты</button>
+    </nav>
     <div class="head-right">
       <div id="storage" class="badge">данные сохраняются в браузере</div>
+      <button type="button" class="theme-btn" id="btnCalcOpen" data-goto="calc">Новый кредит</button>
       <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false">
         <svg class="i-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
         <svg class="i-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -210,20 +229,14 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
       </button>
     </div>
   </header>
-  <section class="hello">
-    <p class="eyebrow">Кредиты · досрочное погашение</p>
-    <h1>Быстрее и дешевле <span>закрыть долги.</span></h1>
-    <div class="sub">Введите кредиты и сколько можете отдавать в месяц — трекер подберёт лучший план и каждый месяц подскажет, куда вносить.</div>
-  </section>
-  <nav class="tabs" id="tabs">
-    <button data-tab="plan">План</button>
-    <button data-tab="pay">Внести платёж</button>
-    <button data-tab="slice">Срез на дату</button>
-    <button data-tab="calc">Калькулятор</button>
-    <button data-tab="set">Исходные данные</button>
-  </nav>
   <main id="view"></main>
-  <div id="calcWrap" hidden><iframe id="calcFrame" title="Калькулятор досрочного погашения" src="about:blank"></iframe></div>
+  <div id="calcWrap" hidden>
+    <div class="calc-bar">
+      <button type="button" class="btn small" data-goto="plan">← Вернуться к моему плану</button>
+      <span class="note" style="margin:0">Калькулятор для прикидки отдельного нового кредита</span>
+    </div>
+    <iframe id="calcFrame" title="Калькулятор досрочного погашения" src="about:blank"></iframe>
+  </div>
 </div>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -399,7 +412,7 @@ function monthAtDate(sim, ms) { let r = -1; for (const x of sim.months) { if (x.
 
 // ---------- интерфейс ----------
 const KEY = 'kredit-tracker-v1';
-let S, storageOk = true, ui = { tab: 'plan', month: null, extra: 0, sliceMode: 'plan', det: {}, flash: '' };
+let S, storageOk = true, ui = { tab: 'plan', month: null, extra: 0, sliceMode: 'plan', bankVerify: false, det: {}, flash: '' };
 const $ = (s) => document.querySelector(s);
 // Тема: по умолчанию светлая, выбор запоминается на этом устройстве (тот же ключ, что в калькуляторе).
 const THEME_KEY = 'prepay-calc-theme';
@@ -593,6 +606,8 @@ function renderPay() {
   const maxM = Math.max(c.base.months.length + 1, ui.month + 1);
   for (let i = 0; i <= maxM; i++) { const k = keyOf(i); const mark = hasEntry(S.log[k]) ? ' ✓' : ''; opts += `<option value="${i}" ${i === m ? 'selected' : ''}>${labelFull(i)}${mark}</option>`; }
   let rows = '';
+  const hasBankData = Boolean(entry && ((entry.xsplit && Object.keys(entry.xsplit).length) || (entry.sync && Object.keys(entry.sync).length)));
+  const bv = ui.bankVerify || hasBankData;
   DISPLAY.forEach(k => {
     const L = S.loans[k], r = rec ? rec.loans[k] : null;
     const closed = !r || (r.open <= 0.5);
@@ -606,15 +621,14 @@ function renderPay() {
     rows += `<tr><td>${esc(L.name)}${closed ? ' <span class="note">' + (m < startM(L) ? 'подключится с ' + label(startM(L)) : 'закрыт') + '</span>' : ''}</td>
       <td>${closed ? '—' : money(L.pay)}</td>
       <td><input type="text" inputmode="decimal" id="ex_${k}" value="${exVal}" placeholder="${esc(planV || '0')}" ${dis}></td>
-      <td><input type="text" inputmode="decimal" id="ei_${k}" value="${eiVal}" placeholder="0" ${dis}></td>
+      ${bv ? `<td><input type="text" inputmode="decimal" id="ei_${k}" value="${eiVal}" placeholder="0" ${dis}></td>
       <td><input type="text" inputmode="decimal" id="ep_${k}" value="${epVal}" placeholder="остальное" ${dis}></td>
-      <td><input type="text" inputmode="decimal" id="sy_${k}" value="${syVal}" placeholder="по банку" ${dis}></td>
+      <td><input type="text" inputmode="decimal" id="sy_${k}" value="${syVal}" placeholder="по банку" ${dis}></td>` : ''}
       <td>${closed ? '—' : money(r.bal)}</td></tr>`;
   });
   const status = hasEntry(entry)
     ? `<div class="alert ok">Месяц отмечен как внесённый. Можно поправить суммы и сохранить ещё раз.</div>`
-    : `<div class="alert">Этот месяц ещё не отмечен. В графах серым показан прогноз по плану — нажмите «Подставить план» или впишите, сколько внесли на самом деле.</div>`;
-  // история
+    : `<div class="alert">Месяц ещё не отмечен. Нажмите «Подставить план» или введите фактические суммы.</div>`;
   const keys = Object.keys(S.log).filter(k => hasEntry(S.log[k])).sort();
   let hist = '';
   keys.forEach(k => {
@@ -625,19 +639,21 @@ function renderPay() {
   const head = DISPLAY.map(id => `<th>${esc(S.loans[id].name)}</th>`).join('');
   return `
   <section class="card">
-    <h2>Что внесено в банк</h2>
+    <div class="toggle-row" style="margin-bottom:14px">
+      <h2>Внести платёж</h2>
+      <button type="button" class="pill-toggle" id="btnBankVerify" aria-pressed="${bv}">Сверка с выпиской банка</button>
+    </div>
     <label class="f">Месяц (дата платежа)<select id="selMonth">${opts}</select></label>
     ${status}
     <div class="table-scroll"><table>
       <thead>
-        <tr><th rowspan="2">Кредит</th><th rowspan="2">Платёж по графику</th><th colspan="3" class="grp">Досрочный платёж</th><th rowspan="2">Остаток по банку после всего, ₽</th><th rowspan="2">Остаток по трекеру</th></tr>
-        <tr><th>внесено всего, ₽</th><th>из него в проценты, ₽</th><th>из него в основной долг, ₽</th></tr>
+        <tr><th>Кредит</th><th>По графику</th><th>Досрочно, ₽</th>${bv ? '<th>в проценты, ₽</th><th>в долг, ₽</th><th>Остаток по банку, ₽</th>' : ''}<th>Остаток</th></tr>
       </thead>
       <tbody>${rows}</tbody></table></div>
     <div class="kv" id="paySumLine" style="margin-top:10px"><span>Итого досрочно в этом месяце</span><b id="paySumVal">—</b></div>
     <div class="row">
       <button class="btn" id="btnPlan">Подставить план</button>
-      <span class="note" style="margin:0">или раздать сумму по приоритету:</span>
+      <span class="note" style="margin:0">или раздать сумму:</span>
       <input type="text" inputmode="decimal" id="distTotal" placeholder="всего, ₽">
       <button class="btn" id="btnDist">Распределить</button>
     </div>
@@ -645,25 +661,24 @@ function renderPay() {
       <button class="btn primary" id="btnSave">Сохранить месяц</button>
       <button class="btn danger" id="btnClear">Очистить месяц</button>
     </div>
-    <div class="note"><b>Платёж по графику</b> считается сам (проценты по дням, как в банке).<br>
-      <b>Досрочный платёж:</b> если вы внесли его ${PAYDAY}-го сразу после списания, он целиком уходит в основной долг, и графы «из него в проценты / в основной долг» можно не заполнять. Если вносили в другой день, банк мог часть взять в проценты: впишите, как он разделил. Достаточно заполнить одну из двух граф, вторая посчитается как остаток от суммы. Проценты из досрочного тоже идут в расчёт процентов и компенсации по ипотеке.<br>
-      Если разбивки нет, хватит «Остатка по банку после всего» (строка из «Графика платежей»). Месяц, сохранённый пустым, считается месяцем без досрочных.</div>
+    <div class="note">Платёж по графику считается сам по дням.${bv ? ` Если досрочный взнос был не ${PAYDAY}-го и банк взял часть в проценты, впишите разбивку или точный остаток по банку.` : ' Если досрочка была в другой день и нужно сверить копейки с выпиской — включите «Сверка с выпиской банка».'}</div>
   </section>
   <section class="card">
-    <h2>Что уже внесено</h2>
-    ${keys.length ? `<div class="table-scroll"><table><thead><tr><th>Месяц</th>${head}<th>Всего</th><th></th></tr></thead><tbody>${hist}</tbody></table></div>` : '<div class="note">Пока ничего не отмечено. Расчёт идёт по плану из настроек.</div>'}
+    <h2>История платежей</h2>
+    ${keys.length ? `<div class="table-scroll"><table><thead><tr><th>Месяц</th>${head}<th>Всего</th><th></th></tr></thead><tbody>${hist}</tbody></table></div>` : '<div class="note">Пока ничего не отмечено. Расчёт идёт по вашему плану.</div>'}
   </section>`;
 }
 function readMonthForm() {
   const extra = {}, sync = {}, xsplit = {};
   DISPLAY.forEach(k => {
-    const e = $('#ex_' + k), s = $('#sy_' + k), xi = $('#ei_' + k), xp = $('#ep_' + k); if (!e || e.disabled) return;
-    const ev = parseNum(e.value), sv = parseNum(s.value), xiv = parseNum(xi.value), xpv = parseNum(xp.value);
+    const e = $('#ex_' + k); if (!e || e.disabled) return;
+    const s = $('#sy_' + k), xi = $('#ei_' + k), xp = $('#ep_' + k);
+    const ev = parseNum(e.value), sv = s ? parseNum(s.value) : null, xiv = xi ? parseNum(xi.value) : null, xpv = xp ? parseNum(xp.value) : null;
     if (ev && ev > 0) extra[k] = ev;
     if (sv !== null && sv >= 0) sync[k] = sv;
     if ((xiv !== null && xiv >= 0) || (xpv !== null && xpv >= 0)) {
       xsplit[k] = {}; if (xiv !== null && xiv >= 0) xsplit[k].int = xiv; if (xpv !== null && xpv >= 0) xsplit[k].princ = xpv;
-      if (!extra[k]) extra[k] = (xiv || 0) + (xpv || 0);      // сумму можно не писать: она равна сумме частей
+      if (!extra[k]) extra[k] = (xiv || 0) + (xpv || 0);
     }
   });
   return { extra, sync, xsplit, done: true };
@@ -762,56 +777,42 @@ function extraAdvice(P, m, amount) {
   return best;
 }
 
-// ---------- вкладка «План» ----------
+// ---------- вкладка «Мой план» ----------
 function renderPlan() {
   const P = buildPlan(), sim = P.sim, none = simulate(S, true), mc = P.m, mn = metr(none);
   const facts = simulate(S, false, true), lf = facts.lastLogged, curB = balancesAt(S, facts, lf);
   const sumNow = DISPLAY.reduce((q, k) => q + curB[k], 0), mNow = nextPaymentM(), r = sim.months[mNow];
   const flash = ui.flash ? `<div class="alert ok">${ui.flash}</div>` : ''; ui.flash = '';
-  const hero = `<div class="hero"><div class="grid">
-    <div><div class="k">Свободны от долгов</div><div class="v good">${label(mc.end)}</div><div class="k">без досрочных — ${label(mn.end)}</div></div>
-    <div><div class="k">Экономия на процентах</div><div class="v good">${mln(Math.max(0, mn.net - mc.net))}</div><div class="k">если следовать плану</div></div>
-    <div><div class="k">Долг сейчас</div><div class="v">${mln(sumNow)}</div><div class="k">${lf >= 0 ? 'после платежа ' + labelFull(lf) : 'на ' + baseLabel()}</div></div>
-  </div></div>`;
+  const cutMonths = Math.max(0, mn.end - mc.end);
+  const saveMoney = Math.max(0, mn.net - mc.net);
   const princ = Object.values(S.loans).reduce((q, l) => q + (Number(l.bal0) || 0), 0);
   const tCols = [sim.tot, none.tot].map(t => ({ all: princ + t.int, int: t.int, own: princ + t.int - t.comp, comp: t.comp }));
   const showComp = tCols[0].comp > 0.5 || tCols[1].comp > 0.5;
-  const totals = `<section class="card"><h2>Сколько выплатите за весь срок</h2>
+  const hero = `<div class="hero"><div class="grid">
+    <div><div class="k">Свободны от долгов</div><div class="v good">${label(mc.end)}</div><div class="k">без досрочных — ${label(mn.end)}</div></div>
+    <div><div class="k">Сократите срок</div><div class="v good">${cutMonths > 0 ? '−' + monthsText(cutMonths) : 'без изменений'}</div><div class="k">${saveMoney > 500 ? 'и на ' + mln(saveMoney) + ' меньше банку' : 'добавьте досрочный взнос'}</div></div>
+    <div><div class="k">Долг сейчас</div><div class="v">${mln(sumNow)}</div><div class="k">${lf >= 0 ? 'после ' + labelFull(lf) : 'на ' + baseLabel()}</div></div>
+  </div></div>`;
+  const totals = `<section class="card"><details class="more" id="dTot" ${ui.det.dTot ? 'open' : ''}><summary>Сколько выплатите за весь срок (${money(showComp ? tCols[0].own : tCols[0].all)})</summary><div class="in">
     <div class="table-scroll"><table><thead><tr><th></th><th>По плану</th><th>Без досрочных</th></tr></thead><tbody>
       <tr><td>Всего с процентами</td>${tCols.map(c => '<td><b>' + money(c.all) + '</b></td>').join('')}</tr>
       <tr><td>из них проценты</td>${tCols.map(c => '<td>' + money(c.int) + '</td>').join('')}</tr>
       ${showComp ? '<tr><td>Возместит работодатель</td>' + tCols.map(c => '<td>−' + money(c.comp) + '</td>').join('') + '</tr><tr class="total"><td>Из своих денег</td>' + tCols.map(c => '<td>' + money(c.own) + '</td>').join('') + '</tr>' : ''}
     </tbody></table></div>
-    <div class="note">Считается с начала учёта (${baseLabel()}): основной долг на тот момент плюс все проценты. Уже внесённые платежи входят в сумму.</div></section>`;
-  if (!r || sumNow < 0.5 && lf >= 0) return flash + hero + totals + `<section class="card"><div class="alert ok" style="margin:0"><b>Все кредиты закрыты.</b> Новые можно добавить в «Исходных данных».</div></section>`;
-  // этот месяц
-  const ids = DISPLAY.filter(k => r.loans[k].open > 0.5);
-  let tp = 0, te = 0;
-  const rows = ids.map(k => { const L = r.loans[k]; tp += L.pay; te += L.extra;
-    return `<tr><td>${esc(S.loans[k].name)}</td><td>${money(L.pay)}</td><td>${L.extra > 0.5 ? '<b class="pos">' + money(L.extra) + '</b>' : '—'}</td></tr>`; }).join('');
-  const short = r.shortfall > 1 ? `<div class="alert bad">В этом месяце не хватает ${money(r.shortfall)} на платежи по графику.</div>` : '';
-  const noExtra = te < 0.5 && !short ? `<div class="note">Досрочных в этом месяце нет: на кредиты отведено ${money(r.budget)}, а платежи по графику — ${money(tp)}. Сумму можно изменить в «Исходных данных».</div>` : '';
-  const prim = primaryAt(P, sim, mNow);
-  const extraBlock = !prim ? '' : `<section class="card">
-    <h2>Появилась разовая сумма?</h2>
-    <div class="note" style="margin-top:0">Премия, продажа имущества или свободные деньги — введите сумму, и трекер распределит её по самому выгодному маршруту.</div>
-    <div class="row"><input type="text" inputmode="decimal" id="extraAmt" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="например, 500 000"></div>
-    <div class="chips">
-      <button class="btn small" data-xchip="100000">+ 100 000</button>
-      <button class="btn small" data-xchip="300000">+ 300 000</button>
-      <button class="btn small" data-xchip="500000">+ 500 000</button>
-      ${ui.extra > 0 ? '<button class="btn small danger" data-xchip="0">Сбросить</button>' : ''}
-    </div>
-    <div id="extraBox" style="margin-top:10px">${extraHtml()}</div>
-  </section>`;
-  const quickBudget = `<div class="row" style="margin-top:0;margin-bottom:14px">
-    <label class="f" style="margin:0;flex:1 1 220px">Досрочно в месяц сверх графика, ₽<input type="text" inputmode="decimal" data-s="budget" value="${moneyIn(S.settings.budget)}"></label>
+    <div class="note">Считается с ${baseLabel()}: долг на тот момент плюс все проценты. Уже внесённые платежи входят в сумму.</div></div></details></section>`;
+  if (!r || sumNow < 0.5 && lf >= 0) return flash + hero + totals + `<section class="card"><div class="alert ok" style="margin:0"><b>Все кредиты закрыты.</b> Новые можно добавить во вкладке «Кредиты».</div></section>`;
+
+  const alt = buildPlan(P.goal === 'free' ? 'save' : 'free');
+  const pf = P.goal === 'free' ? P : alt, ps = P.goal === 'free' ? alt : P;
+  const cutOf = (Q) => Math.max(0, mn.end - Q.m.end);
+  const firstClose = (Q) => { const e = DISPLAY.filter(k => Q.sim.ends[k] !== undefined).sort((a, b) => Q.sim.ends[a] - Q.sim.ends[b])[0]; return e ? esc(S.loans[e].name) + ' — ' + label(Q.sim.ends[e]) : ''; };
+  const goalSeg = `<div class="goalseg" style="grid-template-columns:1fr;margin-bottom:12px">
+    <button data-goal="free" aria-pressed="${P.goal === 'free'}"><b>Быстрее снизить нагрузку</b><small>${cutOf(pf) > 0 ? 'Срок −' + monthsText(cutOf(pf)) + ' · ' : ''}${firstClose(pf)}</small></button>
+    <button data-goal="save" aria-pressed="${P.goal === 'save'}"><b>Максимальная экономия</b><small>${cutOf(ps) > 0 ? 'Срок −' + monthsText(cutOf(ps)) + ' · ' : ''}экономия ${mln(Math.max(0, mn.net - ps.m.net))}</small></button>
   </div>`;
-  const month = `<section class="card"><h2>В этом месяце — ${labelFull(mNow)}</h2>${short}
-    <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>По графику</th><th>Досрочно</th></tr></thead><tbody>${rows}
-      <tr class="total"><td>Итого</td><td>${money(tp)}</td><td>${te > 0.5 ? money(te) : '—'}</td></tr></tbody></table></div>${noExtra}${r.bonus > 0 && te > 0.5 ? '<div class="note">В досрочное входит премия ' + money(r.bonus) + '.</div>' : ''}
-    <div class="row"><button class="btn" id="btnFollow" data-m="${mNow}">Внёс по плану</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внёс по-другому</button></div></section>`;
-  // стратегия по этапам
+  const budMax = Math.max(300000, Math.ceil((S.settings.budget || 0) * 1.5 / 50000) * 50000);
+  const budPct = Math.min(100, Math.max(0, ((S.settings.budget || 0) / budMax) * 100)).toFixed(1);
+  const defW = mc.def ? `<div class="alert bad">С ${label(mc.defFrom)} не хватит до ${money(mc.defMax)}/мес на платежи. Увеличьте досрочку или проверьте бюджет.</div>` : '';
   const stages = [];
   for (let m = mNow; m < sim.months.length; m++) {
     const x = sim.months[m]; let k = null, v = 0;
@@ -820,30 +821,92 @@ function renderPlan() {
     const last = stages[stages.length - 1];
     if (last && last.k === k && last.to === m - 1) last.to = m; else stages.push({ k, from: m, to: m });
   }
-  const stTxt = stages.slice(0, 8).map(g => `<li><b>${label(g.from)}${g.to > g.from ? ' – ' + label(g.to) : ''}</b> — досрочно: ${esc(S.loans[g.k].name)}</li>`).join('');
+  const stTxt = stages.slice(0, 6).map(g => `<li><b>${label(g.from)}${g.to > g.from ? ' – ' + label(g.to) : ''}</b> — ${esc(S.loans[g.k].name)}</li>`).join('');
+  const controlCard = `<section class="card">
+    <h2>Ежемесячно и стратегия</h2>
+    <label class="f" style="margin-bottom:4px">Досрочно сверх графика в месяц, ₽
+      <input type="text" inputmode="decimal" data-s="budget" id="budgetInp" value="${moneyIn(S.settings.budget)}">
+    </label>
+    <input type="range" class="range" id="budgetR" min="0" max="${budMax}" step="5000" value="${Math.min(budMax, Math.round(S.settings.budget || 0))}" style="--fill:${budPct}%" aria-label="Досрочно в месяц, ползунок">
+    <div class="chips" style="margin-top:4px">
+      <button class="btn small" data-bchip="10000">+ 10 000</button>
+      <button class="btn small" data-bchip="25000">+ 25 000</button>
+      <button class="btn small" data-bchip="50000">+ 50 000</button>
+    </div>
+    ${goalSeg}${defW}
+    <div class="note" style="margin:0 0 6px"><b>Маршрут погашения:</b></div>
+    <ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14.5px">${stTxt || '<li>Только платежи по графику — укажите досрочную сумму выше.</li>'}</ul>
+  </section>`;
+
+  const prim = primaryAt(P, sim, mNow);
+  const extraBlock = !prim ? '' : `<section class="card" style="background:var(--extra-bg);border-color:var(--extra-line)">
+    <h2>Пришла разовая сумма?</h2>
+    <div class="note" style="margin-top:0">Премия или продажа — распределим по маршруту и покажем, на сколько быстрее закроетесь.</div>
+    <div class="row" style="margin-top:10px"><input type="text" inputmode="decimal" id="extraAmt" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="например, 500 000" style="width:100%"></div>
+    <div class="chips">
+      <button class="btn small" data-xchip="100000">+ 100 000</button>
+      <button class="btn small" data-xchip="300000">+ 300 000</button>
+      <button class="btn small" data-xchip="500000">+ 500 000</button>
+      ${ui.extra > 0 ? '<button class="btn small danger" data-xchip="0">Сбросить</button>' : ''}
+    </div>
+    <div id="extraBox" style="margin-top:8px">${extraHtml()}</div>
+  </section>`;
+
+  const usePlan = ui.sliceMode !== 'fact';
+  const sc = usePlan ? { sim, base: none } : { sim: facts, base: none };
+  const ms = isoMs(S.settings.slice), sm = monthAtDate(sc.sim, ms), dd = S.settings.slice.split('-').reverse().join('.');
+  const pb = balancesAt(S, sc.sim, sm), bb = balancesAt(S, sc.base, sm);
+  const sNext = sc.sim.months[sm + 1];
+  const sTp = DISPLAY.reduce((q, k) => q + pb[k], 0), sTb = DISPLAY.reduce((q, k) => q + bb[k], 0);
+  const compChip = S.settings.compOn && S.settings.compEnd
+    ? `<button class="btn small" data-slice="${esc(S.settings.compEnd)}">День Х · ${S.settings.compEnd.split('-').reverse().join('.')}</button>`
+    : '';
+  let afterHtml = '';
+  if (sNext) {
+    const compN = sNext.comp, bN = budgetFor(S, compN), resN = bN - sNext.mins;
+    afterHtml = `<div class="kv"><span>После ${dd} (${label(sNext.m)}): платежи ${money(sNext.mins)} при бюджете ${money(bN)}</span><b class="${resN >= 0 ? 'pos' : 'neg'}">${resN >= 0 ? 'запас +' + money(resN) : 'не хватает ' + money(-resN)}</b></div>`;
+  } else afterHtml = `<div class="kv"><span>К ${dd}</span><b class="pos">все кредиты закрыты</b></div>`;
+
   const closeRows = DISPLAY.filter(k => S.loans[k].bal0 > 0.5).sort((a, b) => (sim.ends[a] ?? 1e9) - (sim.ends[b] ?? 1e9)).map(k =>
     `<tr><td>${esc(S.loans[k].name)}</td><td>${S.loans[k].rate}%</td><td>${money(curB[k])}</td><td><b>${sim.ends[k] !== undefined ? label(sim.ends[k]) : '—'}</b></td><td>${none.ends[k] !== undefined ? label(none.ends[k]) : '—'}</td></tr>`).join('');
-  const defW = mc.def ? `<div class="alert bad">С ${label(mc.defFrom)} денег не хватит на платежи по графику (до ${money(mc.defMax)} в месяц). Увеличьте сумму на кредиты в «Исходных данных».</div>` : '';
-  const ce = S.settings.compOn && DISPLAY.some(k => S.loans[k].comp);
-  const alt = buildPlan(P.goal === 'free' ? 'save' : 'free'), dNet = P.m.net - alt.m.net;
-  const pf = P.goal === 'free' ? P : alt, ps = P.goal === 'free' ? alt : P;
-  const firstClose = (Q) => { const e = DISPLAY.filter(k => Q.sim.ends[k] !== undefined).sort((a, b) => Q.sim.ends[a] - Q.sim.ends[b])[0]; return e ? esc(S.loans[e].name) + ' закроется в ' + label(Q.sim.ends[e]) : ''; };
-  const goalSeg = Math.abs(dNet) < 1000 && pf.order.join() === ps.order.join() ? '' : `<div class="goalseg">
-      <button data-goal="free" aria-pressed="${P.goal === 'free'}"><b>Быстрее освободить платежи</b><small>${firstClose(pf)} · экономия ${mln(Math.max(0, mn.net - pf.m.net))}</small></button>
-      <button data-goal="save" aria-pressed="${P.goal === 'save'}"><b>Максимальная экономия</b><small>${firstClose(ps)} · экономия ${mln(Math.max(0, mn.net - ps.m.net))}</small></button></div>`;
-  const goalTxt = P.goal === 'free'
-    ? 'Сначала закрываются кредиты, которые освобождают больше денег в месяц — появляется запас на непредвиденное.'
-    : 'Деньги идут туда, где экономят больше всего процентов.';
-  const strat = `<section class="card"><h2>Стратегия и маршрут</h2>${quickBudget}${goalSeg}${defW}
-    <ul style="margin:0 0 6px;padding-left:20px;line-height:1.8">${stTxt || '<li>Досрочных по плану нет — только платежи по графику.</li>'}</ul>
-    <div class="note" style="margin-top:4px">${goalTxt}${ce ? ' План учитывает окончание компенсации (' + S.settings.compEnd.split('-').reverse().join('.') + '), чтобы потом хватало денег на платежи.' : ''}</div>
-    <div class="table-scroll" style="margin-top:12px"><table><thead><tr><th>Кредит</th><th>Ставка</th><th>Остаток сейчас</th><th>Закроется по плану</th><th>Без досрочных</th></tr></thead><tbody>${closeRows}</tbody></table></div>
-    ${chartSVG({ sim, base: none }, ce ? monthAtDate(sim, isoMs(S.settings.compEnd)) : undefined, ce ? 'конец компенсации' : '', 'по плану')}</section>`;
-  return flash + hero + totals + strat + extraBlock + month;
+
+  const routeCard = `<section class="card">
+    <h2>График долга и День Х</h2>
+    ${chartSVG(sc, sm, dd, usePlan ? 'по плану' : 'только внесённые')}
+    <div class="slice-box">
+      <div class="row" style="margin-top:0;align-items:flex-end">
+        <label class="f" style="margin:0">Проверить дату (День Х)<input type="date" id="sliceDate" value="${S.settings.slice}"></label>
+        <div class="tabs" style="margin:0">
+          <button type="button" class="${usePlan ? 'on' : ''}" data-slicemode="plan">По плану</button>
+          <button type="button" class="${!usePlan ? 'on' : ''}" data-slicemode="fact">По факту</button>
+        </div>
+      </div>
+      <div class="chips">${compChip}
+        <button class="btn small" data-slice="2027-12-31">31.12.2027</button>
+        <button class="btn small" data-slice="2028-12-31">31.12.2028</button>
+        <button class="btn small" data-slice="${new Date().toISOString().slice(0, 10)}">Сегодня</button>
+      </div>
+      <div class="kv"><span>Остаток долга на ${dd}</span><b>${money(sTp)} <span class="note" style="margin:0">(без досрочных ${money(sTb)})</span></b></div>
+      ${afterHtml}
+    </div>
+    <div class="table-scroll" style="margin-top:14px"><table><thead><tr><th>Кредит</th><th>Ставка</th><th>Долг сейчас</th><th>По плану</th><th>Без досрочных</th></tr></thead><tbody>${closeRows}</tbody></table></div>
+  </section>`;
+
+  const ids = DISPLAY.filter(k => r.loans[k].open > 0.5);
+  let tp = 0, te = 0;
+  const rows = ids.map(k => { const L = r.loans[k]; tp += L.pay; te += L.extra;
+    return `<tr><td>${esc(S.loans[k].name)}</td><td>${money(L.pay)}</td><td>${L.extra > 0.5 ? '<b class="pos">' + money(L.extra) + '</b>' : '—'}</td></tr>`; }).join('');
+  const short = r.shortfall > 1 ? `<div class="alert bad">В этом месяце не хватает ${money(r.shortfall)} на платежи по графику.</div>` : '';
+  const month = `<section class="card"><h2>В этом месяце — ${labelFull(mNow)}</h2>${short}
+    <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>По графику</th><th>Досрочно</th></tr></thead><tbody>${rows}
+      <tr class="total"><td>Итого</td><td>${money(tp)}</td><td>${te > 0.5 ? money(te) : '—'}</td></tr></tbody></table></div>${r.bonus > 0 && te > 0.5 ? '<div class="note">В досрочное входит премия ' + money(r.bonus) + '.</div>' : ''}
+    <div class="row"><button class="btn primary" id="btnFollow" data-m="${mNow}">Внёс по плану</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внёс по-другому</button></div></section>`;
+
+  return `${flash}<div class="plan-grid"><div class="plan-col">${controlCard}${extraBlock}</div><div class="plan-col">${hero}${routeCard}${month}${totals}</div></div>`;
 }
 function extraHtml() {
   const amt = ui.extra > 0 ? ui.extra : 0; ui.extraShown = amt;
-  if (!amt) return '<div class="note" style="margin:0">Введите сумму — подскажу, куда её внести выгоднее.</div>';
+  if (!amt) return '<div class="note" style="margin:0">Введите сумму — покажу, куда внести и сколько времени выиграете.</div>';
   const P = buildPlan(), mNow = nextPaymentM(), a = extraAdvice(P, mNow, amt);
   if (!a || !a.parts.length) return '<div class="note" style="margin:0">Вносить некуда — кредиты закрыты.</div>';
   const sv = P.m.net - a.m.net, mo = P.m.end - a.m.end;
@@ -852,9 +915,10 @@ function extraHtml() {
     const closes = rNow && rNow.loans[x.k] && x.v >= rNow.loans[x.k].afterPay - 0.5;
     return `${esc(S.loans[x.k].name)} — <b class="pos">${money(x.v)}</b>${closes ? ' <span class="badge" style="margin-left:6px">закроется полностью</span>' : ''}`;
   }).join('<br>');
-  return `<div style="font-size:16.5px;line-height:1.8">${lines}</div>
-    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'Проценты меньше ещё на <b>' + money(sv) + '</b>' : ''}${sv > 0.5 && mo > 0 ? ', ' : ''}${mo > 0 ? 'срок короче ещё на <b>' + monthsText(mo) + '</b>' : ''}</div>
-    <button class="btn small" id="btnFollow2" data-m="${mNow}" data-add="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Внёс план и эту сумму</button>`;
+  return `${mo > 0 ? `<div style="font-size:18px;font-weight:700;color:var(--pos);margin-bottom:6px">Срок короче ещё на ${monthsText(mo)}</div>` : ''}
+    <div style="font-size:15.5px;line-height:1.75">${lines}</div>
+    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'И меньше процентов банку на ' + money(sv) : ''}</div>
+    <button class="btn primary" id="btnFollow2" data-m="${mNow}" data-add="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Зачесть взнос в план</button>`;
 }
 let extraTimer = null;
 function updateExtra() {
@@ -924,62 +988,77 @@ function renderSlice() {
   <section class="card"><h2>Общий долг и дата среза</h2>${chartSVG(c, m, dd, usePlan ? 'по плану' : 'с вашими внесёнными взносами')}</section>`;
 }
 
-// ---------- вкладка «Настройки» ----------
+// ---------- вкладка «Кредиты» ----------
 function renderSet() {
   const st = S.settings;
   const showCompCol = Boolean(st.compOn || DISPLAY.some(k => S.loans[k].comp));
-  const lrows = DISPLAY.map(k => { const L = S.loans[k]; return `<tr><td><input class="l" type="text" data-l="${k}" data-f="name" value="${esc(L.name)}"></td>
-    <td><input type="text" inputmode="decimal" data-l="${k}" data-f="rate" value="${L.rate}"></td>
-    <td><input type="text" inputmode="decimal" data-l="${k}" data-f="pay" value="${moneyIn(L.pay)}"></td>
-    <td><input type="text" inputmode="decimal" data-l="${k}" data-f="bal0" value="${moneyIn(L.bal0)}"></td>
-    ${showCompCol ? `<td><select data-l="${k}" data-f="comp"><option value="0" ${!L.comp ? 'selected' : ''}>нет</option><option value="1" ${L.comp ? 'selected' : ''}>да</option></select></td>` : ''}
-    <td><button class="btn small danger" data-act="delloan" data-id="${k}">Удалить</button></td></tr>`; }).join('');
-  const lowPayWarns = DISPLAY.filter(k => S.loans[k].bal0 > 0.5 && S.loans[k].pay <= S.loans[k].bal0 * (S.loans[k].rate / 1200)).map(k =>
-    `<div class="alert bad">Платёж по кредиту «${esc(S.loans[k].name)}» (${money(S.loans[k].pay)}) меньше ежемесячных процентов (~${money(S.loans[k].bal0 * S.loans[k].rate / 1200)}). Проверьте сумму платежа.</div>`).join('');
-  const minsNow = DISPLAY.reduce((q, k) => q + (S.loans[k].bal0 > 0.5 ? S.loans[k].pay : 0), 0), compNow = st.compOn && DISPLAY.some(k => S.loans[k].comp) ? st.compFirst : 0;
+  const lcards = DISPLAY.map(k => {
+    const L = S.loans[k];
+    const lowPay = L.bal0 > 0.5 && L.pay <= L.bal0 * (L.rate / 1200);
+    return `<div class="lcard">
+      <div class="lcard-top">
+        <input class="l" type="text" data-l="${k}" data-f="name" value="${esc(L.name)}" aria-label="Название кредита">
+        <button class="btn small danger" data-act="delloan" data-id="${k}">Удалить</button>
+      </div>
+      ${lowPay ? `<div class="alert bad" style="margin:0;padding:8px 10px;font-size:13.5px">Платёж меньше процентов (~${money(L.bal0 * L.rate / 1200)}/мес)</div>` : ''}
+      <div class="lcard-grid">
+        <label class="f">Остаток долга, ₽<input type="text" inputmode="decimal" data-l="${k}" data-f="bal0" value="${moneyIn(L.bal0)}"></label>
+        <label class="f">Ставка, %<input type="text" inputmode="decimal" data-l="${k}" data-f="rate" value="${L.rate}"></label>
+        <label class="f">Платёж в месяц, ₽<input type="text" inputmode="decimal" data-l="${k}" data-f="pay" value="${moneyIn(L.pay)}"></label>
+        ${showCompCol ? `<label class="f">Возмещает работодатель<select data-l="${k}" data-f="comp"><option value="0" ${!L.comp ? 'selected' : ''}>нет</option><option value="1" ${L.comp ? 'selected' : ''}>да</option></select></label>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  const minsNow = DISPLAY.reduce((q, k) => q + (S.loans[k].bal0 > 0.5 ? S.loans[k].pay : 0), 0);
   const monthSel = MONTHS_FULL.map((n, i) => `<option value="${i + 1}" ${st.bonusMonth === i + 1 ? 'selected' : ''}>${n}</option>`).join('');
   return `
-  <section class="card"><h2>Кредиты</h2>
-    ${lowPayWarns}
-    <div class="table-scroll"><table><thead><tr><th>Название</th><th>Ставка, %</th><th>Платёж в месяц, ₽</th><th>Основной долг на ${baseLabel()}, ₽</th>${showCompCol ? '<th>Проценты возмещает работодатель</th>' : ''}<th></th></tr></thead><tbody>${lrows}</tbody></table></div>
-    <div class="row"><button class="btn" id="btnAddLoan">+ Добавить кредит</button></div>
-    <div class="note">Основной долг на ${baseLabel()} — это остаток после последнего платежа до начала учёта, без накопленных процентов. Если кредит оформлен позже — укажите сумму кредита и месяц первого платежа в блоке «Дата начала учёта». Менять числа у существующих нужно, только если банк пересчитал график. Удаление кредита стирает и его отметки в истории.</div></section>
-  <section class="card"><h2>Сколько можете отдавать на кредиты</h2>
+  <section class="card">
+    <div class="toggle-row" style="margin-bottom:14px">
+      <h2>Мои кредиты</h2>
+      <button class="btn small" id="btnAddLoan">+ Добавить кредит</button>
+    </div>
+    <div class="loan-cards">${lcards || '<div class="note" style="margin:0">Пока нет кредитов. Нажмите «+ Добавить кредит».</div>'}</div>
+    <div class="note">Обязательные платежи по графику сейчас: <b>${money(minsNow)}/мес</b>. Остатки указаны на ${baseLabel()}.</div>
+  </section>
+  <section class="card">
+    <div class="toggle-row">
+      <h2>Компенсация процентов (День Х)</h2>
+      <button type="button" class="pill-toggle" id="btnToggleComp" aria-pressed="${st.compOn}">${st.compOn ? 'Включена' : 'Выключена'}</button>
+    </div>
+    ${st.compOn ? `<div class="grid2" style="margin-top:14px">
+      <label class="f">День Х (последняя выплата)<input class="l" type="date" data-s="compEnd" value="${st.compEnd}"></label>
+      <label class="f">Остаток лимита, ₽<input type="text" inputmode="decimal" data-s="compLimit" value="${moneyIn(st.compLimit)}"></label>
+      <label class="f">Ближайшая компенсация, ₽<input type="text" inputmode="decimal" data-s="compFirst" value="${moneyIn(st.compFirst)}"></label>
+    </div>
+    <div class="note">Возмещаются проценты по отмеченным кредитам до Дня Х или лимита. Трекер проверяет, чтобы после Дня Х хватало денег на платежи.</div>` : '<div class="note">Включите, если работодатель возмещает проценты по ипотеке или кредиту до определённой даты.</div>'}
+  </section>
+  <section class="card">
+    <h2>Годовая премия</h2>
     <div class="grid2">
-      <label class="f">Сколько можете отдавать сверх платежей по графику, ₽<input type="text" inputmode="decimal" data-s="budget" value="${moneyIn(st.budget)}"></label>
-      <label class="f">Премия или другой доход раз в год, ₽<input type="text" inputmode="decimal" data-s="bonus" value="${moneyIn(st.bonus)}"></label>
+      <label class="f">Сумма раз в год, ₽<input type="text" inputmode="decimal" data-s="bonus" value="${moneyIn(st.bonus)}"></label>
       <label class="f">Месяц премии<select data-s="bonusMonth">${monthSel}</select></label>
     </div>
-    <div class="note">Платежи по графику сейчас: ${money(minsNow)}.${compNow > 0 ? ' Компенсация работодателя уже учтена, в сумму выше её добавлять не нужно. Когда она закончится, на кредиты будет меньше на ' + money(compNow) + ' в месяц — план это учитывает.' : ''} ${st.budget > 0 ? 'На досрочное уходит ' + money(st.budget) + ' в месяц, всего на кредиты ' + money(st.budget + minsNow) + '.' : '<b>Досрочных не будет: укажите сумму сверх платежей.</b>'}</div></section>
-  <section class="card"><details class="more" id="dAcc" ${ui.det.dAcc ? 'open' : ''}><summary>Дата начала учёта и день платежа</summary><div class="in">
+  </section>
+  <section class="card"><details class="more" id="dAcc" ${ui.det.dAcc ? 'open' : ''}><summary>Дополнительно: даты, перенос и бэкап</summary><div class="in">
     <div class="grid2">
-      <label class="f">Месяц последнего платежа, от которого ведётся учёт<input type="month" data-s="startMonth" value="${esc(st.startMonth)}"></label>
+      <label class="f">Месяц последнего платежа до учёта<input type="month" data-s="startMonth" value="${esc(st.startMonth)}"></label>
       <label class="f">День платежа в месяце<input type="text" inputmode="numeric" data-s="payDay" value="${st.payDay}"></label>
     </div>
-    <div class="note">Остатки кредитов в таблице выше — на дату последнего платежа этого месяца. Отметки по месяцам хранятся по календарным месяцам и при смене этих настроек не пропадают.</div>
-    <div class="grid2" style="margin-top:14px">${DISPLAY.map(k => `<label class="f">${esc(S.loans[k].name)}: первый платёж (если кредит новый)<input type="month" data-l="${k}" data-f="start" value="${esc(S.loans[k].start || '')}"></label>`).join('')}</div></div></details></section>
-  <section class="card"><details class="more" id="dComp" ${ui.det.dComp ? 'open' : ''}><summary>Компенсация процентов работодателем</summary><div class="in">
-    <div class="grid2">
-      <label class="f">Учитывать компенсацию<select data-s="compOn"><option value="1" ${st.compOn ? 'selected' : ''}>да</option><option value="0" ${!st.compOn ? 'selected' : ''}>нет</option></select></label>
-      <label class="f">Последняя выплата (дата)<input class="l" type="date" data-s="compEnd" value="${st.compEnd}"></label>
-      <label class="f">Остаток лимита компенсации в первый месяц учёта, ₽<input type="text" inputmode="decimal" data-s="compLimit" value="${moneyIn(st.compLimit)}"></label>
-      <label class="f">Компенсация в ближайшей зарплате, ₽<input type="text" inputmode="decimal" data-s="compFirst" value="${moneyIn(st.compFirst)}"></label>
-    </div>
-    <div class="note">Компенсация = проценты по отмеченным кредитам за прошлый месяц, пока не кончится лимит или дата. Она добавляется к сумме на кредиты.</div></div></details></section>
-  <section class="card"><h2>Файл данных</h2>
-    <div class="row" style="margin-top:0"><button class="btn" id="btnExport">Сохранить копию в файл</button>
+    ${DISPLAY.length ? `<div class="grid2" style="margin-top:14px">${DISPLAY.map(k => `<label class="f">${esc(S.loans[k].name)}: первый платёж (если новый)<input type="month" data-l="${k}" data-f="start" value="${esc(S.loans[k].start || '')}"></label>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:18px"><button class="btn" id="btnExport">Сохранить копию</button>
       <label class="btn" style="margin:0">Загрузить копию<input type="file" id="fileImport" accept=".json,application/json" style="display:none"></label>
       <button class="btn danger" id="btnBlank">Очистить всё</button></div>
-    <details class="more"><summary>Перенос без файла</summary><div class="in">
+    <details class="more" style="margin-top:14px"><summary>Перенос без файла</summary><div class="in">
       <label class="f">Текст резервной копии<textarea id="backupText" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
       <div class="row"><button class="btn" id="btnCopyBackup">Скопировать данные</button><button class="btn" id="btnApplyBackup">Применить копию</button></div>
       <div class="note" id="backupStatus" role="status">Скопируйте данные здесь, вставьте в такое же поле другого трекера и нажмите «Применить копию».</div>
     </div></details>
-    ${appInfo && appInfo.telegram ? `<div class="note">Данные хранятся в облаке Telegram и одинаковы на телефоне и компьютере. Перенести данные из программы на ПК: там «Сохранить копию в файл», здесь — «Загрузить копию».</div>`
-    : appInfo && appInfo.android ? `<div class="note">Данные хранятся в приложении на телефоне (копии по дням — последние 60). Чтобы перенести данные с компьютера: там «Сохранить копию в файл», перешлите файл на телефон и здесь нажмите «Загрузить копию».</div>`
-    : appInfo ? `<div class="row"><button class="btn" id="btnOpenDir">Открыть папку с данными</button><button class="btn" id="btnChooseDir">Выбрать другую папку</button></div>
-      <div class="note">Данные лежат в файле <b>${esc(appInfo.file)}</b>. Копии по дням (последние 60) — в подпапке backups. Если в новой папке уже есть данные трекера, возьмутся они, если нет — перенесутся текущие.</div>`
-    : `<div class="note">Данные хранятся в браузере на этом компьютере. Если очистите данные сайтов или откроете файл другим браузером, их не будет видно, поэтому раз в месяц сохраняйте копию в файл.</div>`}</section>`;
+    ${appInfo && appInfo.telegram ? `<div class="note">Данные хранятся в облаке Telegram и одинаковы на телефоне и компьютере.</div>`
+    : appInfo && appInfo.android ? `<div class="note">Данные хранятся в приложении на телефоне (копии по дням — последние 60).</div>`
+    : appInfo ? `<div class="row"><button class="btn small" id="btnOpenDir">Открыть папку с данными</button><button class="btn small" id="btnChooseDir">Выбрать другую папку</button></div>
+      <div class="note">Файл данных: <b>${esc(appInfo.file)}</b>.</div>`
+    : `<div class="note">Данные хранятся локально в этом браузере.</div>`}
+  </div></details></section>`;
 }
 
 // ---------- события ----------
@@ -1001,6 +1080,19 @@ function updatePaySum() {
 }
 document.addEventListener('input', (e) => {
   if (e.target.id && /^(ex_|ei_|ep_)/.test(e.target.id)) updatePaySum();
+  if (e.target.id === 'budgetR') {
+    const v = Number(e.target.value) || 0;
+    const inp = $('#budgetInp');
+    if (inp) inp.value = moneyIn(v);
+    const mn = Number(e.target.min) || 0, mx = Number(e.target.max) || 1;
+    e.target.style.setProperty('--fill', ((v - mn) / (mx - mn) * 100).toFixed(1) + '%');
+  }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'budgetR') {
+    S.settings.budget = Math.max(0, Number(e.target.value) || 0);
+    syncIds(S); save(); render();
+  }
 });
 function render() {
   const act = document.activeElement;
@@ -1057,6 +1149,12 @@ document.addEventListener('click', (e) => {
   if (t.dataset.goto) { ui.tab = t.dataset.goto; if (t.dataset.m) ui.month = Number(t.dataset.m); render(); window.scrollTo(0, 0); return; }
   if (t.dataset.goal) { S.settings.goal = t.dataset.goal === 'save' ? 'save' : 'free'; save(); render(); return; }
   if (t.dataset.slicemode) { ui.sliceMode = t.dataset.slicemode === 'fact' ? 'fact' : 'plan'; render(); return; }
+  if (t.id === 'btnBankVerify') { ui.bankVerify = !ui.bankVerify; render(); return; }
+  if (t.id === 'btnToggleComp') { S.settings.compOn = !S.settings.compOn; syncIds(S); save(); render(); return; }
+  if (t.dataset.bchip !== undefined) {
+    S.settings.budget = Math.max(0, Math.round((S.settings.budget || 0) + Number(t.dataset.bchip)));
+    syncIds(S); save(); render(); return;
+  }
   if (t.dataset.xchip !== undefined) {
     const v = Number(t.dataset.xchip);
     ui.extra = v === 0 ? 0 : Math.round(((ui.extra || 0) + v) * 100) / 100;
