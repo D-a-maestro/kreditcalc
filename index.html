@@ -300,11 +300,28 @@ function baseMins(S) { return r2(Object.values(S.loans).reduce((q, l) => q + (l.
 // компенсация на начало: собственные деньги = budget + baseMins - compRef; в каждом месяце к ним прибавляется фактическая компенсация comp
 function compRef(S) { return S.settings.compOn && Object.values(S.loans).some(l => l.comp) ? Number(S.settings.compFirst) || 0 : 0; }
 function budgetFor(S, comp) { return Math.max(0, r2(S.settings.budget + baseMins(S) - compRef(S) + (comp || 0))); }
-function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id}, extra: {m, amount, target} }
+function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id}, extra: {m, amount, target}, prepayMode: 'payment'|'term' }
   opt = opt || {};   // noPlan=true — без прогноза плана: после последнего отмеченного месяца только платежи по графику
+  const prepayMode = opt.prepayMode || (S.settings.goal === 'term' ? 'term' : 'payment');
   const ids = Object.keys(S.loans), st = S.settings;
-  const bal = {}, carry = {};
-  ids.forEach(k => { bal[k] = startM(S.loans[k]) === 0 ? r2(Number(S.loans[k].bal0) || 0) : 0; carry[k] = 0; });
+  const bal = {}, carry = {}, curPay = {}, remM = {};
+  ids.forEach(k => {
+    const L = S.loans[k];
+    bal[k] = startM(L) === 0 ? r2(Number(L.bal0) || 0) : 0;
+    carry[k] = 0;
+    curPay[k] = r2(Number(L.pay) || 0);
+    const r = (Number(L.rate) || 0) / 1200;
+    const b0 = r2(Number(L.bal0) || 0);
+    remM[k] = (b0 > 0.004 && curPay[k] > b0 * r + 0.5)
+      ? Math.min(600, Math.max(1, Math.ceil(r === 0 ? b0 / curPay[k] : -Math.log(1 - b0 * r / curPay[k]) / Math.log(1 + r))))
+      : 600;
+  });
+  const recalcPay = (k, m) => {
+    if (prepayMode !== 'payment' || bal[k] <= 0.004) return;
+    const L = S.loans[k], left = Math.max(1, remM[k] - (m - startM(L) + 1));
+    const r = (Number(L.rate) || 0) / 1200;
+    curPay[k] = r2(r === 0 ? bal[k] / left : bal[k] * r / (1 - Math.pow(1 + r, -left)));
+  };
   const maxStart = ids.reduce((q, k) => Math.max(q, startM(S.loans[k])), 0);
   const compEndMs = isoMs(st.compEnd);
   let lastLogged = -1;
@@ -334,7 +351,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
       if (sp && typeof sp.int === 'number') { i = r2(Math.max(0, sp.int)); real = true; carry[k] = 0; }
       if (sp && typeof sp.princ === 'number') { principal = r2(Math.min(open, Math.max(0, sp.princ))); pay = r2(principal + i); real = true; carry[k] = 0; }
       else {
-        const planPay = r2(Number(L.pay) || 0);
+        const planPay = noPrepay ? r2(Number(L.pay) || 0) : curPay[k];
         pay = Math.min(planPay, r2(open + accrued));
         if (pay < accrued) { i = pay; principal = 0; carry[k] = r2(accrued - pay); }
         else { i = accrued; principal = r2(pay - i); carry[k] = 0; }
@@ -364,6 +381,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
             Object.assign(rec.loans[k], { extra: cash, extraInt: Ei, extraPrinc: Ep });
             tot.extra = r2(tot.extra + cash); tot.int = r2(tot.int + Ei); intBy[k] = r2(intBy[k] + Ei);
             if (S.loans[k].comp) prevMortInt = r2(prevMortInt + Ei);
+            if (Ep > 0.004) recalcPay(k, m);
           }
         });
         if (entry && entry.sync) ids.forEach(k => {
@@ -385,6 +403,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
             if (!(k in bal) || bal[k] <= 0.004) continue;
             const a = Math.min(lp, bal[k]); bal[k] = r2(bal[k] - a); lp = r2(lp - a);
             rec.loans[k].extra = r2(rec.loans[k].extra + a); rec.loans[k].extraPrinc = r2((rec.loans[k].extraPrinc || 0) + a); tot.extra = r2(tot.extra + a); rec.lumpBy[k] = a;
+            recalcPay(k, m);
           }
         }
         for (const k of order) {
@@ -392,6 +411,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
           if (!(k in bal) || bal[k] <= 0.004) continue;
           const a = Math.min(pool, bal[k]); bal[k] = r2(bal[k] - a); pool = r2(pool - a);
           rec.loans[k].extra = r2(rec.loans[k].extra + a); rec.loans[k].extraPrinc = r2((rec.loans[k].extraPrinc || 0) + a); tot.extra = r2(tot.extra + a);
+          recalcPay(k, m);
         }
       }
     }
@@ -690,18 +710,24 @@ function metr(sim) {
   const area = sim.months.reduce((q, r) => q + (r.fact ? 0 : r.mins), 0);     // сумма обязательных платежей впереди: чем меньше, тем быстрее освобождаются платежи
   return { area, end: e.length ? Math.max(...e) : 0, net: sim.tot.int - sim.tot.comp, def: def.length, defMax: def.length ? Math.max(...def.map(r => r.shortfall)) : 0, defFrom: def.length ? def[0].m : null };
 }
-// лучше = меньше месяцев с нехваткой денег на платежи; затем по цели: «free» — быстрее освобождаются платежи, «save» — меньше процентов из кармана
-function better(a, b, eps, goal) {
-  eps = eps || 0; if (a.def !== b.def) return a.def < b.def;
-  if (goal === 'free') { if (Math.abs(a.area - b.area) > 1) return a.area < b.area; return a.net < b.net - eps; } if (a.net < b.net - eps) return true; return Math.abs(a.net - b.net) <= eps && eps === 0 && a.end < b.end; }
+function better(a, b, eps) {
+  eps = eps || 0;
+  if (a.def !== b.def) return a.def < b.def;
+  if (a.net < b.net - eps) return true;
+  if (Math.abs(a.net - b.net) <= eps && eps === 0) {
+    if (a.end !== b.end) return a.end < b.end;
+    return a.area < b.area;
+  }
+  return false;
+}
 function permutations(a) { if (a.length <= 1) return [a]; const r = []; a.forEach((x, i) => permutations(a.filter((_, j) => j !== i)).forEach(p => r.push([x].concat(p)))); return r; }
-function bestOrder(goal) {
+function bestOrder(mode) {
   const ids = DISPLAY.filter(k => S.loans[k].bal0 > 0.004);
   if (ids.length < 2) return ids;
-  const evalO = (o) => ({ o, m: metr(simulate(S, false, false, { order: o })) });
+  const evalO = (o) => ({ o, m: metr(simulate(S, false, false, { order: o, prepayMode: mode })) });
   if (ids.length <= 4) {
     let best = null;
-    permutations(ids).forEach(o => { const r = evalO(o); if (!best || better(r.m, best.m, 0, goal)) best = r; });
+    permutations(ids).forEach(o => { const r = evalO(o); if (!best || better(r.m, best.m, 0)) best = r; });
     return best.o;
   }
   const byRate = ids.slice().sort((a, b) => S.loans[b].rate - S.loans[a].rate);
@@ -725,54 +751,37 @@ function bestOrder(goal) {
           if (seen.has(kc)) continue;
           seen.add(kc);
           const r = evalO(cand);
-          if (better(r.m, cur.m, 0, goal)) { cur = r; improved = true; }
+          if (better(r.m, cur.m, 0)) { cur = r; improved = true; }
         }
       }
     }
-    if (!best || better(cur.m, best.m, 0, goal)) best = cur;
+    if (!best || better(cur.m, best.m, 0)) best = cur;
   }
   return best.o;
 }
-// Кто первым получает досрочное в месяце m по плану
 function primaryAt(P, sim, m) {
   const r = sim.months[m]; if (!r) return null;
   if (P.targets[m] && r.loans[P.targets[m]].afterPay > 0.5) return P.targets[m];
   return orderFor(S, P.order, r.comp > 0.005).find(k => r.loans[k].afterPay > 0.5) || null;
 }
-// План: лучший порядок, затем по месяцам проверяем — не выгоднее ли в этом месяце вносить в другой кредит.
 let planCache = {};
+function normGoal(g) { return g === 'term' ? 'term' : 'payment'; }
 function buildPlan(goal) {
-  goal = goal || S.settings.goal || 'free';
+  const mode = normGoal(goal || S.settings.goal);
   const key = JSON.stringify([S.loans, S.settings, S.log]);
-  if (planCache[goal] && planCache[goal].key === key) return planCache[goal].val;
-  const order = bestOrder(goal), targets = {}, P = { order, targets, goal };
-  let cur = simulate(S, false, false, { order, targets }), cm = metr(cur);
-  for (let m = Math.max(0, cur.lastLogged + 1); goal === 'save' && m < cur.months.length && m < 400; m++) {   // помесячная донастройка — только для максимальной экономии
-    const r = cur.months[m];
-    if (r.fact || DISPLAY.reduce((q, k) => q + r.loans[k].extra, 0) < 0.5) continue;
-    let prim = primaryAt(P, cur, m);
-    const tryT = (t) => { const tg = Object.assign({}, targets, { [m]: t }), sim = simulate(S, false, false, { order, targets: tg }); return { sim, mt: metr(sim) }; };
-    const prev = m > 0 && !cur.months[m - 1].fact ? primaryAt(P, cur, m - 1) : null;      // по возможности продолжаем гасить тот же кредит, что в прошлом месяце
-    if (prev && prev !== prim && r.loans[prev].afterPay > 0.5) {
-      const x = tryT(prev);
-      if (x.mt.def <= cm.def && x.mt.net <= cm.net + 1000) { targets[m] = prev; cur = x.sim; cm = x.mt; prim = prev; }
-    }
-    for (const t of DISPLAY) {
-      if (t === prim || !(r.loans[t].afterPay > 0.5)) continue;
-      const x = tryT(t);
-      if (better(x.mt, cm, !prev || t === prev ? 1000 : 5000, goal)) { targets[m] = t; cur = x.sim; cm = x.mt; prim = t; }
-    }
-  }
+  if (planCache[mode] && planCache[mode].key === key) return planCache[mode].val;
+  const order = bestOrder(mode), targets = {}, P = { order, targets, goal: mode, prepayMode: mode };
+  let cur = simulate(S, false, false, { order, targets, prepayMode: mode }), cm = metr(cur);
   P.sim = cur; P.m = cm;
-  planCache[goal] = { key, val: P };
+  planCache[mode] = { key, val: P };
   return P;
 }
 function extraAdvice(P, m, amount) {
   const r = P.sim.months[m]; if (!r) return null;
   const ids = DISPLAY.filter(k => r.loans[k].afterPay > 0.5); if (!ids.length) return null;
-  const run = (t) => { const sim = simulate(S, false, false, { order: P.order, targets: P.targets, extra: { m, amount, target: t } }); return { t, sim, m: metr(sim) }; };
+  const run = (t) => { const sim = simulate(S, false, false, { order: P.order, targets: P.targets, prepayMode: P.prepayMode, extra: { m, amount, target: t } }); return { t, sim, m: metr(sim) }; };
   let best = run(null);
-  ids.forEach(t => { const x = run(t); if (better(x.m, best.m, 300, P.goal)) best = x; });
+  ids.forEach(t => { const x = run(t); if (better(x.m, best.m, 300)) best = x; });
   best.parts = ids.map(k => ({ k, v: Math.round(((best.sim.months[m].lumpBy || {})[k] || 0) * 100) / 100 })).filter(x => x.v > 0.5);
   return best;
 }
@@ -802,13 +811,12 @@ function renderPlan() {
     <div class="note">Считается с ${baseLabel()}: долг на тот момент плюс все проценты. Уже внесённые платежи входят в сумму.</div></div></details></section>`;
   if (!r || sumNow < 0.5 && lf >= 0) return flash + hero + totals + `<section class="card"><div class="alert ok" style="margin:0"><b>Все кредиты закрыты.</b> Новые можно добавить во вкладке «Кредиты».</div></section>`;
 
-  const alt = buildPlan(P.goal === 'free' ? 'save' : 'free');
-  const pf = P.goal === 'free' ? P : alt, ps = P.goal === 'free' ? alt : P;
+  const pPay = buildPlan('payment'), pTerm = buildPlan('term');
   const cutOf = (Q) => Math.max(0, mn.end - Q.m.end);
-  const firstClose = (Q) => { const e = DISPLAY.filter(k => Q.sim.ends[k] !== undefined).sort((a, b) => Q.sim.ends[a] - Q.sim.ends[b])[0]; return e ? esc(S.loans[e].name) + ' — ' + label(Q.sim.ends[e]) : ''; };
+  const payWins = better(pPay.m, pTerm.m, 0) || (!better(pTerm.m, pPay.m, 0) && pPay.m.area < pTerm.m.area);
   const goalSeg = `<div class="goalseg" style="grid-template-columns:1fr;margin-bottom:12px">
-    <button data-goal="free" aria-pressed="${P.goal === 'free'}"><b>Быстрее снизить нагрузку</b><small>${cutOf(pf) > 0 ? 'Срок −' + monthsText(cutOf(pf)) + ' · ' : ''}${firstClose(pf)}</small></button>
-    <button data-goal="save" aria-pressed="${P.goal === 'save'}"><b>Максимальная экономия</b><small>${cutOf(ps) > 0 ? 'Срок −' + monthsText(cutOf(ps)) + ' · ' : ''}экономия ${mln(Math.max(0, mn.net - ps.m.net))}</small></button>
+    <button data-goal="payment" aria-pressed="${P.goal === 'payment'}"><b>Уменьшать платёж + докладывать разницу ${payWins ? '<span class="badge" style="margin-left:6px">выгоднее</span>' : ''}</b><small>${cutOf(pPay) > 0 ? 'Срок −' + monthsText(cutOf(pPay)) + ' · ' : ''}экономия ${mln(Math.max(0, mn.net - pPay.m.net))} · обязат. платёж падает сразу</small></button>
+    <button data-goal="term" aria-pressed="${P.goal === 'term'}"><b>Уменьшать срок ${!payWins ? '<span class="badge" style="margin-left:6px">выгоднее</span>' : ''}</b><small>${cutOf(pTerm) > 0 ? 'Срок −' + monthsText(cutOf(pTerm)) + ' · ' : ''}экономия ${mln(Math.max(0, mn.net - pTerm.m.net))} · платёж прежний до закрытия</small></button>
   </div>`;
   const budMax = Math.max(300000, Math.ceil((S.settings.budget || 0) * 1.5 / 50000) * 50000);
   const budPct = Math.min(100, Math.max(0, ((S.settings.budget || 0) / budMax) * 100)).toFixed(1);
@@ -1147,7 +1155,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.act === 'edit') { ui.month = Number(t.dataset.m); render(); window.scrollTo(0, 0); return; }
   if (t.dataset.goto) { ui.tab = t.dataset.goto; if (t.dataset.m) ui.month = Number(t.dataset.m); render(); window.scrollTo(0, 0); return; }
-  if (t.dataset.goal) { S.settings.goal = t.dataset.goal === 'save' ? 'save' : 'free'; save(); render(); return; }
+  if (t.dataset.goal) { S.settings.goal = t.dataset.goal === 'term' ? 'term' : 'payment'; save(); render(); return; }
   if (t.dataset.slicemode) { ui.sliceMode = t.dataset.slicemode === 'fact' ? 'fact' : 'plan'; render(); return; }
   if (t.id === 'btnBankVerify') { ui.bankVerify = !ui.bankVerify; render(); return; }
   if (t.id === 'btnToggleComp') { S.settings.compOn = !S.settings.compOn; syncIds(S); save(); render(); return; }
@@ -1255,7 +1263,7 @@ document.addEventListener('change', (e) => {
     if (f === 'compOn') S.settings.compOn = t.value === '1';
     else if (f === 'compEnd') { if (t.value) S.settings.compEnd = t.value; }
     else if (f === 'bonusMonth') S.settings.bonusMonth = Number(t.value);
-    else if (f === 'goal') S.settings.goal = t.value === 'save' ? 'save' : 'free';
+    else if (f === 'goal') S.settings.goal = t.value === 'term' ? 'term' : 'payment';
     else if (f === 'startMonth') { if (/^\d{4}-\d{2}$/.test(t.value)) S.settings.startMonth = t.value; }
     else if (f === 'orderMode') { if (t.value === 'manual') S.settings.order = baseOrder(S); S.settings.orderMode = t.value; }
     else if (f === 'payDay') { const n = Math.round(parseNum(t.value)); if (n >= 1 && n <= 31) S.settings.payDay = n; }
