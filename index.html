@@ -808,21 +808,34 @@ function buildPlan(goal) {
   planCache[mode] = { key, val: P };
   return P;
 }
-// Советник для конкретной разовой суммы в месяце m поверх реального факта (без примешивания ежемесячного плана)
-function extraAdvice(P, m, amount) {
-  const mode = normGoal(S.settings.goal);
+// Советник для конкретной разовой суммы в месяце m поверх реального факта.
+// Если включён День Х (компенсация работодателя), главный приоритет — максимально снизить обязательные платежи после Дня Х.
+function extraAdvice(P, m, amount, modeOverride) {
+  const mode = normGoal(modeOverride || S.settings.goal);
   const baseFact = simulate(S, false, true, { prepayMode: mode });
   const r = baseFact.months[m]; if (!r) return null;
   const ids = DISPLAY.filter(k => r.loans[k].afterPay > 0.5 && r.loans[k].bal > 0.5); if (!ids.length) return null;
+  const hasDayX = Boolean(S.settings.compOn && S.settings.compEnd);
+  const dayXM = hasDayX ? monthAtDate(baseFact, isoMs(S.settings.compEnd)) + 1 : -1;
+  const useDayX = hasDayX && dayXM > m;
+  const minsAt = (sim, idx) => (idx >= 0 && sim.months[idx]) ? sim.months[idx].mins : 0;
+  const baseMinsX = useDayX ? minsAt(baseFact, dayXM) : 0;
   const run = (t) => {
     const sim = simulate(S, false, true, { order: P.order, prepayMode: mode, extra: { m, amount, target: t } });
-    return { t, sim, m: metr(sim) };
+    return { t, sim, m: metr(sim), minsX: useDayX ? minsAt(sim, dayXM) : 0 };
+  };
+  const isBetterCand = (x, cur) => {
+    if (useDayX && Math.abs(x.minsX - cur.minsX) > 10) return x.minsX < cur.minsX;
+    return better(x.m, cur.m, 300);
   };
   let best = run(null);
-  ids.forEach(t => { const x = run(t); if (better(x.m, best.m, 300)) best = x; });
+  ids.forEach(t => { const x = run(t); if (isBetterCand(x, best)) best = x; });
   best.parts = ids.map(k => ({ k, v: Math.round(((best.sim.months[m].lumpBy || {})[k] || 0) * 100) / 100 })).filter(x => x.v > 0.5);
   best.baseFact = baseFact;
   best.baseM = metr(baseFact);
+  best.useDayX = useDayX;
+  best.dayXM = dayXM;
+  best.dayXDrop = useDayX ? Math.max(0, r2(baseMinsX - best.minsX)) : 0;
   return best;
 }
 
@@ -952,7 +965,7 @@ function extraHtml() {
     const prim = primaryAt(P, P.sim, mNow);
     return `<div class="note" style="margin:0">${prim ? 'Сейчас выгоднее всего гасить <b>' + esc(S.loans[prim].name) + '</b> (' + S.loans[prim].rate + '%). Введите сумму выше, чтобы увидеть эффект.' : 'Введите сумму — подскажу, куда внести.'}</div>`;
   }
-  const a = extraAdvice(P, mNow, amt);
+  const a = extraAdvice(P, mNow, amt, mode);
   if (!a || !a.parts.length) return '<div class="note" style="margin:0">Вносить некуда — кредиты закрыты.</div>';
   const sv = a.baseM.net - a.m.net, mo = a.baseM.end - a.m.end;
   const rBase = a.baseFact.months[mNow], rNextBase = a.baseFact.months[mNow + 1], rNextNew = a.sim.months[mNow + 1];
@@ -963,8 +976,20 @@ function extraHtml() {
     const closes = rBase && rBase.loans[x.k] && x.v >= rBase.loans[x.k].afterPay - 0.5;
     return `• <b>${esc(S.loans[x.k].name)}</b> — <b class="pos">${money(x.v)}</b> → в банке выбрать <b>${closes ? '«Полное погашение»' : bankOpt}</b>`;
   }).join('<br>');
-  return `${mo > 0 || payDrop > 5 ? `<div style="font-size:17px;font-weight:700;color:var(--pos);margin-bottom:6px">${mo > 0 ? 'Срок короче на ' + monthsText(mo) : ''}${mo > 0 && payDrop > 5 ? ' · ' : ''}${payDrop > 5 ? 'платёж −' + money(payDrop) + '/мес' : ''}</div>` : ''}
+  let dayXTip = '';
+  if (a.useDayX) {
+    const altMode = mode === 'payment' ? 'term' : 'payment';
+    const altA = extraAdvice(P, mNow, amt, altMode);
+    if (altA && altA.dayXDrop > a.dayXDrop + 500) {
+      dayXTip = `<div class="alert" style="margin:8px 0;padding:8px 12px;font-size:13.5px">К Дню Х выгоднее режим <b>«${altMode === 'term' ? 'Уменьшать срок' : 'Уменьшать платёж'}»</b>: он снизит платежи после ${label(a.dayXM)} сразу на <b>${money(altA.dayXDrop)}/мес</b> (вместо ${money(a.dayXDrop)}/мес).</div>`;
+    }
+  }
+  const headline = a.useDayX && a.dayXDrop > 5
+    ? `После Дня Х (${label(a.dayXM)}): платежи −${money(a.dayXDrop)}/мес${payDrop > 5 && mode === 'payment' ? ' (уже с ' + label(mNow + 1) + ')' : ''}`
+    : `${mo > 0 ? 'Срок короче на ' + monthsText(mo) : ''}${mo > 0 && payDrop > 5 ? ' · ' : ''}${payDrop > 5 ? 'платёж −' + money(payDrop) + '/мес' : ''}`;
+  return `${headline ? `<div style="font-size:17px;font-weight:700;color:var(--pos);margin-bottom:6px">${headline}</div>` : ''}
     <div style="font-size:15.5px;line-height:1.75">${lines}</div>
+    ${dayXTip}
     <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'Меньше процентов банку на <b>' + money(sv) + '</b>. ' : ''}Запишется строго ${money(lumpSum)} в ${labelFull(mNow)}.</div>
     <button class="btn primary" id="btnFollow2" data-m="${mNow}" data-total="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Внёс ${money(lumpSum)}</button>`;
 }
