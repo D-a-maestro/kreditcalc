@@ -169,6 +169,17 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
 .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
 .loan { border:1px solid var(--line); background:var(--field); border-radius:18px; padding:16px; }
 .loan h3 { margin:0 0 8px; font-size:16px; font-weight:650; letter-spacing:-0.01em; }
+.strat-list { display:grid; gap:8px; margin-top:10px; }
+.strat-item { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line); background:var(--field); border-radius:12px; }
+.strat-item.first { border-color:var(--pos-line); background:var(--pos-soft); }
+.strat-num { width:24px; height:24px; border-radius:999px; background:var(--line); color:var(--ink); font-size:13px; font-weight:700; display:grid; place-items:center; flex:none; margin-top:1px; }
+.strat-item.first .strat-num { background:var(--brand); color:var(--brand-ink); }
+.strat-body { min-width:0; flex:1; }
+.strat-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; font-size:15px; font-weight:650; }
+.strat-tag { font-size:12.5px; font-weight:600; color:var(--muted); }
+.strat-item.first .strat-tag { color:var(--pos); }
+.strat-sub { font-size:13.5px; color:var(--muted); margin-top:2px; }
+.strat-do { padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--pos-line); margin:6px 0; }
 .bar { height:6px; border-radius:4px; background:var(--line); overflow:hidden; margin:8px 0 12px; }
 .bar > i { display:block; height:100%; background:var(--c-new); border-radius:4px; }
 .kv { display:flex; justify-content:space-between; gap:10px; font-size:15px; padding:3px 0; font-variant-numeric:tabular-nums; }
@@ -889,6 +900,30 @@ function renderPlan() {
     <div id="extraBox" style="margin-top:6px">${extraHtml()}</div>
   </section>`;
 
+  const compActiveNow = Boolean(S.settings.compOn && S.settings.compEnd && rFact && rFact.comp > 0.005);
+  const stratOrder = orderFor(S, P.order, compActiveNow).filter(k => curB[k] > 0.5);
+  const compEndDD = S.settings.compEnd ? S.settings.compEnd.split('-').reverse().join('.') : '';
+  const stratItems = stratOrder.map((k, idx) => {
+    const L = S.loans[k];
+    const curP = rFact && rFact.loans[k] ? rFact.loans[k].pay : L.pay;
+    const isComp = Boolean(L.comp && S.settings.compOn && compEndDD);
+    const tag = idx === 0 ? 'Гасить первым' : isComp ? `После Дня Х (компенсация до ${compEndDD})` : `${idx + 1}-й в очереди`;
+    return `<div class="strat-item${idx === 0 ? ' first' : ''}">
+      <div class="strat-num">${idx + 1}</div>
+      <div class="strat-body">
+        <div class="strat-title"><span>${esc(L.name)} · ${L.rate}%</span><span class="strat-tag">${tag}</span></div>
+        <div class="strat-sub">Долг ${money(curB[k])} · платёж ${money(curP)}/мес</div>
+      </div>
+    </div>`;
+  }).join('');
+  const stratCard = stratOrder.length ? `<section class="card c-strat">
+    <h2>Стратегия погашения</h2>
+    <div class="note" style="margin-top:0">${S.settings.compOn && compEndDD
+      ? 'Куда направлять свободные деньги по умолчанию (с учётом Дня Х ' + compEndDD + '). Для крупной разовой суммы советник выше может предложить кредит, который быстрее снизит платежи к Дню Х.'
+      : 'Порядок закрытия кредитов: все досрочные направляем на №1, пока не закроется, затем переходим к №2.'}</div>
+    <div class="strat-list">${stratItems}</div>
+  </section>` : '';
+
   const budMax = Math.max(300000, Math.ceil((S.settings.budget || 0) * 1.5 / 50000) * 50000);
   const budPct = Math.min(100, Math.max(0, ((S.settings.budget || 0) / budMax) * 100)).toFixed(1);
   const cutPlan = Math.max(0, mn.end - P.m.end);
@@ -955,7 +990,7 @@ function renderPlan() {
       <tr class="total"><td>Итого по графику</td><td>${money(tp)}</td><td></td></tr></tbody></table></div>
     <div class="row"><button class="btn" id="btnFollowFact" data-m="${mNow}">Оплатил только график</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внести вручную / выписка</button></div></section>`;
 
-  return `${flash}<div class="plan-grid"><div class="plan-col">${extraBlock}${forecastCard}</div><div class="plan-col">${hero}${routeCard}${month}${totals}</div></div>`;
+  return `${flash}<div class="plan-grid"><div class="plan-col">${extraBlock}${stratCard}${forecastCard}</div><div class="plan-col">${hero}${routeCard}${month}${totals}</div></div>`;
 }
 function extraHtml() {
   const amt = ui.extra > 0 ? ui.extra : 0; ui.extraShown = amt;
@@ -963,7 +998,7 @@ function extraHtml() {
   const P = buildPlan(mode), mNow = nextPaymentM();
   if (!amt) {
     const prim = primaryAt(P, P.sim, mNow);
-    return `<div class="note" style="margin:0">${prim ? 'Сейчас выгоднее всего гасить <b>' + esc(S.loans[prim].name) + '</b> (' + S.loans[prim].rate + '%). Введите сумму выше, чтобы увидеть эффект.' : 'Введите сумму — подскажу, куда внести.'}</div>`;
+    return `<div class="note" style="margin:0">${prim ? 'По стратегии сейчас №1 — кредит <b>' + esc(S.loans[prim].name) + '</b> (' + S.loans[prim].rate + '%). Введите сумму выше, чтобы увидеть точный расчёт.' : 'Введите сумму — подскажу, куда внести.'}</div>`;
   }
   const a = extraAdvice(P, mNow, amt, mode);
   if (!a || !a.parts.length) return '<div class="note" style="margin:0">Вносить некуда — кредиты закрыты.</div>';
@@ -973,24 +1008,35 @@ function extraHtml() {
   const lumpSum = Math.round(a.parts.reduce((q, x) => q + x.v, 0) * 100) / 100;
   const bankOpt = mode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
   const lines = a.parts.map(x => {
+    const L = S.loans[x.k];
     const closes = rBase && rBase.loans[x.k] && x.v >= rBase.loans[x.k].afterPay - 0.5;
-    return `• <b>${esc(S.loans[x.k].name)}</b> — <b class="pos">${money(x.v)}</b> → в банке выбрать <b>${closes ? '«Полное погашение»' : bankOpt}</b>`;
-  }).join('<br>');
+    const endNew = a.sim.ends[x.k], endBase = a.baseFact.ends[x.k];
+    let reason = '';
+    if (closes) reason = 'кредит закроется полностью';
+    else if (a.useDayX && endNew !== undefined && endNew <= a.dayXM && (endBase === undefined || endBase > a.dayXM)) reason = `закроется к ${label(endNew)} (к Дню Х)`;
+    else if (mode === 'payment' && payDrop > 5 && a.parts.length === 1) reason = `платёж сразу уменьшится на ${money(payDrop)}/мес`;
+    return `<div class="strat-do">
+      <div style="font-size:15.5px">Кредит <b>${esc(L.name)}</b> <span class="note" style="margin:0">(${L.rate}%)</span> — <b class="pos">${money(x.v)}</b></div>
+      <div class="note" style="margin:3px 0 0">В банке выбрать: <b>${closes ? '«Полное погашение»' : bankOpt}</b>${reason ? ' · ' + reason : ''}</div>
+    </div>`;
+  }).join('');
   let dayXTip = '';
   if (a.useDayX) {
     const altMode = mode === 'payment' ? 'term' : 'payment';
     const altA = extraAdvice(P, mNow, amt, altMode);
     if (altA && altA.dayXDrop > a.dayXDrop + 500) {
-      dayXTip = `<div class="alert" style="margin:8px 0;padding:8px 12px;font-size:13.5px">К Дню Х выгоднее режим <b>«${altMode === 'term' ? 'Уменьшать срок' : 'Уменьшать платёж'}»</b>: он снизит платежи после ${label(a.dayXM)} сразу на <b>${money(altA.dayXDrop)}/мес</b> (вместо ${money(a.dayXDrop)}/мес).</div>`;
+      const altLoan = altA.parts[0] ? ` (в кредит ${esc(S.loans[altA.parts[0].k].name)})` : '';
+      dayXTip = `<div class="alert" style="margin:8px 0;padding:8px 12px;font-size:13.5px">К Дню Х выгоднее режим <b>«${altMode === 'term' ? 'Уменьшать срок' : 'Уменьшать платёж'}»</b>${altLoan}: он снизит платежи после ${label(a.dayXM)} сразу на <b>${money(altA.dayXDrop)}/мес</b> (вместо ${money(a.dayXDrop)}/мес).</div>`;
     }
   }
   const headline = a.useDayX && a.dayXDrop > 5
     ? `После Дня Х (${label(a.dayXM)}): платежи −${money(a.dayXDrop)}/мес${payDrop > 5 && mode === 'payment' ? ' (уже с ' + label(mNow + 1) + ')' : ''}`
     : `${mo > 0 ? 'Срок короче на ' + monthsText(mo) : ''}${mo > 0 && payDrop > 5 ? ' · ' : ''}${payDrop > 5 ? 'платёж −' + money(payDrop) + '/мес' : ''}`;
-  return `${headline ? `<div style="font-size:17px;font-weight:700;color:var(--pos);margin-bottom:6px">${headline}</div>` : ''}
-    <div style="font-size:15.5px;line-height:1.75">${lines}</div>
+  return `<div style="font-size:13.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">Куда внести ${money(lumpSum)}:</div>
+    ${lines}
+    ${headline ? `<div style="font-size:16px;font-weight:700;color:var(--pos);margin:8px 0 4px">${headline}</div>` : ''}
     ${dayXTip}
-    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'Меньше процентов банку на <b>' + money(sv) + '</b>. ' : ''}Запишется строго ${money(lumpSum)} в ${labelFull(mNow)}.</div>
+    <div class="note" style="margin:4px 0 10px">${sv > 0.5 ? 'Меньше процентов банку на <b>' + money(sv) + '</b>. ' : ''}Запишется строго ${money(lumpSum)} в ${labelFull(mNow)}.</div>
     <button class="btn primary" id="btnFollow2" data-m="${mNow}" data-total="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Внёс ${money(lumpSum)}</button>`;
 }
 let extraTimer = null;
