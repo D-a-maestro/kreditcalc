@@ -927,6 +927,16 @@ function renderPlan() {
   const short = r.shortfall > 1 ? `<div class="alert bad">В этом месяце не хватает ${money(r.shortfall)} на платежи по графику.</div>` : '';
   const bankOpt = P.prepayMode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
   const exLoans = ids.filter(k => r.loans[k].extra > 0.5);
+  const srcParts = [];
+  if (S.settings.budget > 0.5) srcParts.push(`${money(S.settings.budget)} ваши ежемесячные`);
+  const freedPay = r2(baseMins(S) - tp);
+  if (freedPay > 5) srcParts.push(`+ ${money(freedPay)} от снижения/закрытия платежей`);
+  const compDiff = r2((r.comp || 0) - compRef(S));
+  if (S.settings.compOn && Math.abs(compDiff) > 5) srcParts.push(`${compDiff > 0 ? '+ ' : '− '}${money(Math.abs(compDiff))} ${compDiff > 0 ? 'прибавка' : 'снижение'} компенсации`);
+  if (r.bonus > 0.5) srcParts.push(`+ ${money(r.bonus)} премия`);
+  const srcNote = exLoans.length && srcParts.length
+    ? `<div style="font-size:13.5px;opacity:.9;margin-top:4px">Откуда эта сумма: ${srcParts.join(' ')}. Из своего кармана в месяц вы тратите столько же.</div>`
+    : '';
   const stepsHtml = `<div class="alert ok" style="margin-bottom:14px;line-height:1.65">
     <b>Что сделать сейчас (${labelFull(mNow)}):</b><br>
     1. Оплатить по графику: <b>${money(tp)}</b>.<br>
@@ -934,7 +944,7 @@ function renderPlan() {
       ? '2. Внести досрочно <b>' + money(te) + '</b>:<br>' + exLoans.map(k => {
           const L = r.loans[k], closes = L.bal <= 0.5;
           return `• <b>${esc(S.loans[k].name)}</b> — <b>${money(L.extra)}</b> → в банке выбрать <b>${closes ? '«Полное погашение»' : bankOpt}</b>`;
-        }).join('<br>')
+        }).join('<br>') + srcNote
       : '2. Досрочных в этом месяце нет — только платежи по графику.'}
   </div>`;
   const month = `<section class="card c-month"><h2>Что делать в этом месяце — ${labelFull(mNow)}</h2>${short}${stepsHtml}
