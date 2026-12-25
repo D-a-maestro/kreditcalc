@@ -651,7 +651,7 @@ function emptyCard() {
 
 // ---------- вкладка «Взносы» ----------
 function renderPay() {
-  const c = ctx(true); if (ui.month === null) ui.month = nextPaymentM();
+  const c = ctx(false); if (ui.month === null) ui.month = nextPaymentM();
   const m = ui.month, key = keyOf(m), entry = S.log[key];
   const rec = c.sim.months[m];
   let opts = '';
@@ -1183,7 +1183,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.id === 'btnDist') {
-    const rec = ctx(true).sim.months[ui.month]; let left = parseNum($('#distTotal').value) || 0; if (!rec) return;
+    const rec = ctx(false).sim.months[ui.month]; let left = parseNum($('#distTotal').value) || 0; if (!rec) return;
     DISPLAY.forEach(k => { ['#ex_', '#ei_', '#ep_'].forEach(p => { const x = $(p + k); if (x && !x.disabled) x.value = ''; }); });
     const P = buildPlan(), pr = primaryAt(P, P.sim, ui.month);
     for (const k of (pr ? [pr] : []).concat(orderFor(S, P.order, rec.comp > 0.005).filter(x => x !== pr))) {
