@@ -960,17 +960,17 @@ function extraHtml() {
   const P = buildPlan(), mNow = nextPaymentM(), a = extraAdvice(P, mNow, amt);
   if (!a || !a.parts.length) return '<div class="note" style="margin:0">Вносить некуда — кредиты закрыты.</div>';
   const sv = P.m.net - a.m.net, mo = P.m.end - a.m.end;
-  const rCombined = a.sim.months[mNow];
-  const totalParts = DISPLAY.map(k => ({ k, v: Math.round(((rCombined && rCombined.loans[k] && rCombined.loans[k].extra) || 0) * 100) / 100 })).filter(x => x.v > 0.5);
+  const rNow = P.sim.months[mNow];
+  const lumpSum = Math.round(a.parts.reduce((q, x) => q + x.v, 0) * 100) / 100;
   const bankOpt = P.prepayMode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
-  const lines = totalParts.map(x => {
-    const closes = rCombined && rCombined.loans[x.k] && rCombined.loans[x.k].bal <= 0.5;
+  const lines = a.parts.map(x => {
+    const closes = rNow && rNow.loans[x.k] && x.v >= rNow.loans[x.k].afterPay - 0.5;
     return `• <b>${esc(S.loans[x.k].name)}</b> — <b class="pos">${money(x.v)}</b> → в банке выбрать <b>${closes ? '«Полное погашение»' : bankOpt}</b>`;
   }).join('<br>');
   return `${mo > 0 ? `<div style="font-size:18px;font-weight:700;color:var(--pos);margin-bottom:6px">Срок короче ещё на ${monthsText(mo)}</div>` : ''}
     <div style="font-size:15.5px;line-height:1.75">${lines}</div>
-    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'И меньше процентов банку на ' + money(sv) : ''}</div>
-    <button class="btn primary" id="btnFollow2" data-m="${mNow}" data-total="${totalParts.map(x => x.k + ':' + x.v).join(';')}">Зачесть взнос в план</button>`;
+    <div class="note" style="margin:6px 0 10px">${sv > 0.5 ? 'И меньше процентов банку на ' + money(sv) + '. ' : ''}Зачтётся только разовая сумма (${money(lumpSum)}), без ежемесячной досрочки.</div>
+    <button class="btn primary" id="btnFollow2" data-m="${mNow}" data-total="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Зачесть ${money(lumpSum)}</button>`;
 }
 let extraTimer = null;
 function updateExtra() {
