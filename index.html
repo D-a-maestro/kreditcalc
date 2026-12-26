@@ -475,7 +475,7 @@ function monthAtDate(sim, ms) { let r = -1; for (const x of sim.months) { if (x.
 
 // ---------- интерфейс ----------
 const KEY = 'kredit-tracker-v1';
-let S, storageOk = true, ui = { tab: 'plan', month: null, extra: 0, sliceMode: 'fact', showForecast: false, bankVerify: false, det: {}, flash: '' };
+let S, storageOk = true, ui = { tab: 'plan', month: null, extra: 0, dayXTarget: null, sliceMode: 'fact', showForecast: false, bankVerify: false, det: {}, flash: '' };
 const $ = (s) => document.querySelector(s);
 // Тема: по умолчанию светлая, выбор запоминается на этом устройстве (тот же ключ, что в калькуляторе).
 const THEME_KEY = 'prepay-calc-theme';
@@ -850,6 +850,68 @@ function extraAdvice(P, m, amount, modeOverride) {
   return best;
 }
 
+let dayXCache = {};
+function solveDayXGoal(targetMins, mNow, dayXM) {
+  const key = JSON.stringify([S.loans, S.settings.compOn, S.settings.compEnd, S.settings.compFirst, S.settings.compLimit, S.settings.order, S.settings.orderMode, S.log, Math.round(targetMins), mNow, dayXM]);
+  if (dayXCache.key === key) return dayXCache.val;
+  const runMode = (mode) => {
+    const order = bestOrder(mode);
+    const simWith = (bud) => {
+      const S2 = JSON.parse(JSON.stringify(S));
+      S2.settings.budget = bud;
+      S2.settings.bonus = 0;
+      const sim = simulate(S2, false, false, { order, prepayMode: mode });
+      const rx = sim.months[dayXM];
+      return { mins: rx ? rx.mins : 0, sim };
+    };
+    const r0 = simWith(0);
+    if (r0.mins <= targetMins + 1) {
+      return { mode, budget: 0, totalExtra: 0, minsAfter: r0.mins, closedByDayX: Object.keys(S.loans).filter(k => r0.sim.ends[k] !== undefined && r0.sim.ends[k] < dayXM) };
+    }
+    let lo = 0, hi = 300000;
+    while (simWith(hi).mins > targetMins + 1 && hi < 2000000) hi *= 2;
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      if (simWith(mid).mins <= targetMins + 1) hi = mid; else lo = mid;
+    }
+    const bud = Math.ceil(hi / 500) * 500;
+    const res = simWith(bud);
+    const totalExtra = res.sim.months.slice(mNow, dayXM).reduce((s, r) => s + Object.values(r.loans).reduce((q, l) => q + (l.extra || 0), 0), 0);
+    const closedByDayX = Object.keys(S.loans).filter(k => res.sim.ends[k] !== undefined && res.sim.ends[k] < dayXM);
+    return { mode, budget: bud, totalExtra: r2(totalExtra), minsAfter: res.mins, closedByDayX };
+  };
+  const p = runMode('payment'), t = runMode('term');
+  const best = p.budget <= t.budget ? p : t;
+  const alt = best === p ? t : p;
+  const val = Object.assign({}, best, { altMode: alt.mode, altBudget: alt.budget });
+  dayXCache = { key, val };
+  return val;
+}
+function dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, curMins) {
+  const target = ui.dayXTarget !== null ? Math.max(0, ui.dayXTarget) : Math.round(ownNow);
+  const monthsLeft = Math.max(1, dayXM - mNow);
+  const rBaseX = facts.months[dayXM];
+  const baseMinsX = rBaseX ? rBaseX.mins : 0;
+  if (baseMinsX <= target + 1) {
+    return `<div class="alert ok" style="margin:8px 0 0"><b>Цель уже выполнена.</b> После Дня Х (${label(dayXM)}) обязательные платежи составят <b>${money(baseMinsX)}/мес</b> — дополнительных взносов не требуется.</div>`;
+  }
+  const sol = solveDayXGoal(target, mNow, dayXM);
+  const totalOwnTopUp = sol.budget * monthsLeft;
+  const totalOwnMonthly = ownNow + sol.budget;
+  const modeName = sol.mode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
+  const closedTxt = sol.closedByDayX.length ? ` · закроется: <b>${sol.closedByDayX.map(k => esc(S.loans[k].name)).join(', ')}</b>` : '';
+  return `<div class="strat-do" style="margin-top:10px">
+      <div style="font-size:15.5px">Нужно докидывать: <b class="pos">+${money(sol.budget)}/мес</b> сверх графика</div>
+      <div class="note" style="margin:3px 0 0">Всего из своих до Дня Х: <b>${money(totalOwnMonthly)}/мес</b> (${monthsLeft} мес. = <b>${money(totalOwnTopUp)}</b> сверху; с учётом снижения платежей в долг уйдёт <b>${money(sol.totalExtra)}</b>).</div>
+      <div class="note" style="margin:4px 0 0">В банке выбирать: <b>${modeName}</b>${sol.altBudget > sol.budget + 1000 ? ' (дешевле на ' + money(sol.altBudget - sol.budget) + '/мес, чем другой режим)' : ''}.</div>
+    </div>
+    <div class="kv" style="margin-top:6px"><span>Платежи после Дня Х (${label(dayXM)})</span><b class="pos">${money(sol.minsAfter)}/мес <span class="note" style="margin:0">(вместо ${money(baseMinsX)})</span></b></div>
+    ${closedTxt ? `<div class="note" style="margin:4px 0 0">К Дню Х${closedTxt}</div>` : ''}
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="btnApplyDayX" data-bud="${sol.budget}" data-mode="${sol.mode}">Показать на графике (+${money(sol.budget)}/мес)</button>
+    </div>`;
+}
+
 // ---------- вкладка «Мой план» (Факт + взнос сегодня + опциональный прогноз) ----------
 function renderPlan() {
   const mode = normGoal(S.settings.goal);
@@ -900,9 +962,31 @@ function renderPlan() {
     <div id="extraBox" style="margin-top:6px">${extraHtml()}</div>
   </section>`;
 
+  const compEndDD = S.settings.compEnd ? S.settings.compEnd.split('-').reverse().join('.') : '';
+  const dayXM = S.settings.compOn && S.settings.compEnd ? monthAtDate(facts, isoMs(S.settings.compEnd)) + 1 : -1;
+  let dayXCard = '';
+  if (S.settings.compOn && S.settings.compEnd && dayXM > mNow && rFact) {
+    const compNow = rFact.comp || 0;
+    const ownNow = Math.max(0, r2(curMins - compNow));
+    const targetVal = ui.dayXTarget !== null ? ui.dayXTarget : Math.round(ownNow);
+    const monthsLeft = dayXM - mNow;
+    dayXCard = `<section class="card c-dayx">
+      <h2>План ко Дню Х · ${compEndDD}</h2>
+      <div class="note" style="margin-top:0">Осталось <b>${monthsText(monthsLeft)}</b>. Сейчас платежи <b>${money(curMins)}/мес</b>, работодатель возвращает <b>${money(compNow)}/мес</b>, из своих платите <b>${money(ownNow)}/мес</b>.</div>
+      <label class="f" style="margin:10px 0 4px">Желаемый платёж из своих после Дня Х, ₽/мес
+        <input type="text" inputmode="decimal" id="dayXTargetInp" value="${moneyIn(targetVal)}">
+      </label>
+      <div class="chips" style="margin-top:6px">
+        <button class="btn small" data-dxchip="${Math.round(ownNow)}">Как сейчас (${money(ownNow)})</button>
+        <button class="btn small" data-dxchip="100000">100 000 ₽</button>
+        <button class="btn small" data-dxchip="140000">140 000 ₽</button>
+      </div>
+      <div id="dayXPlanBox">${dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, curMins)}</div>
+    </section>`;
+  }
+
   const compActiveNow = Boolean(S.settings.compOn && S.settings.compEnd && rFact && rFact.comp > 0.005);
   const stratOrder = orderFor(S, P.order, compActiveNow).filter(k => curB[k] > 0.5);
-  const compEndDD = S.settings.compEnd ? S.settings.compEnd.split('-').reverse().join('.') : '';
   const stratItems = stratOrder.map((k, idx) => {
     const L = S.loans[k];
     const curP = rFact && rFact.loans[k] ? rFact.loans[k].pay : L.pay;
@@ -990,7 +1074,7 @@ function renderPlan() {
       <tr class="total"><td>Итого по графику</td><td>${money(tp)}</td><td></td></tr></tbody></table></div>
     <div class="row"><button class="btn" id="btnFollowFact" data-m="${mNow}">Оплатил только график</button><button class="btn small" data-goto="pay" data-m="${mNow}">Внести вручную / выписка</button></div></section>`;
 
-  return `${flash}<div class="plan-grid"><div class="plan-col">${extraBlock}${stratCard}${forecastCard}</div><div class="plan-col">${hero}${routeCard}${month}${totals}</div></div>`;
+  return `${flash}<div class="plan-grid"><div class="plan-col">${extraBlock}${dayXCard}${stratCard}${forecastCard}</div><div class="plan-col">${hero}${routeCard}${month}${totals}</div></div>`;
 }
 function extraHtml() {
   const amt = ui.extra > 0 ? ui.extra : 0; ui.extraShown = amt;
@@ -1039,14 +1123,32 @@ function extraHtml() {
     <div class="note" style="margin:4px 0 10px">${sv > 0.5 ? 'Меньше процентов банку на <b>' + money(sv) + '</b>. ' : ''}Запишется строго ${money(lumpSum)} в ${labelFull(mNow)}.</div>
     <button class="btn primary" id="btnFollow2" data-m="${mNow}" data-total="${a.parts.map(x => x.k + ':' + x.v).join(';')}">Внёс ${money(lumpSum)}</button>`;
 }
-let extraTimer = null;
+let extraTimer = null, dayXTimer = null;
 function updateExtra() {
   clearTimeout(extraTimer);
   const i = $('#extraAmt'), v = i ? (parseNum(i.value) || 0) : 0;
   if (!i || v === ui.extraShown) return;
   ui.extra = v; $('#extraBox').innerHTML = extraHtml();
 }
-document.addEventListener('input', (e) => { if (e.target.id === 'extraAmt') { clearTimeout(extraTimer); extraTimer = setTimeout(updateExtra, 350); } });
+function updateDayXTarget() {
+  clearTimeout(dayXTimer);
+  const i = $('#dayXTargetInp'), box = $('#dayXPlanBox');
+  if (!i || !box) return;
+  const v = Math.max(0, parseNum(i.value) || 0);
+  ui.dayXTarget = v;
+  const mode = normGoal(S.settings.goal);
+  const facts = simulate(S, false, true, { prepayMode: mode });
+  const mNow = nextPaymentM(), rFact = facts.months[mNow];
+  const dayXM = S.settings.compOn && S.settings.compEnd ? monthAtDate(facts, isoMs(S.settings.compEnd)) + 1 : -1;
+  if (rFact && dayXM > mNow) {
+    const ownNow = Math.max(0, r2(rFact.mins - (rFact.comp || 0)));
+    box.innerHTML = dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, rFact.mins);
+  }
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'extraAmt') { clearTimeout(extraTimer); extraTimer = setTimeout(updateExtra, 350); }
+  if (e.target.id === 'dayXTargetInp') { clearTimeout(dayXTimer); dayXTimer = setTimeout(updateDayXTarget, 350); }
+});
 document.addEventListener('toggle', (e) => { if (e.target.id) ui.det[e.target.id] = e.target.open; }, true);
 
 // ---------- вкладка «Срез на дату» ----------
@@ -1271,6 +1373,21 @@ document.addEventListener('click', (e) => {
   if (t.id === 'btnBankVerify') { ui.bankVerify = !ui.bankVerify; render(); return; }
   if (t.id === 'btnToggleComp') { S.settings.compOn = !S.settings.compOn; syncIds(S); save(); render(); return; }
   if (t.id === 'btnToggleForecast') { ui.showForecast = !ui.showForecast; render(); return; }
+  if (t.dataset.dxchip !== undefined) {
+    ui.dayXTarget = Math.max(0, Number(t.dataset.dxchip) || 0);
+    const inp = $('#dayXTargetInp');
+    if (inp) inp.value = moneyIn(ui.dayXTarget);
+    updateDayXTarget();
+    return;
+  }
+  if (t.id === 'btnApplyDayX') {
+    S.settings.budget = Math.max(0, Number(t.dataset.bud) || 0);
+    S.settings.goal = t.dataset.mode === 'term' ? 'term' : 'payment';
+    ui.showForecast = true;
+    syncIds(S); save();
+    ui.flash = `Прогноз обновлён: +${money(S.settings.budget)}/мес до Дня Х (${S.settings.goal === 'term' ? 'уменьшать срок' : 'уменьшать платёж'}).`;
+    render(); window.scrollTo(0, 0); return;
+  }
   if (t.id === 'btnFollowFact') {
     const m = Number(t.dataset.m);
     const prev = S.log[keyOf(m)] || { extra: {}, done: true };
