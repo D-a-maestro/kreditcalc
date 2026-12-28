@@ -344,7 +344,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
     const r = (Number(L.rate) || 0) / 1200;
     const b0 = r2(Number(L.bal0) || 0);
     remM[k] = (b0 > 0.004 && curPay[k] > b0 * r + 0.5)
-      ? Math.min(600, Math.max(1, Math.ceil(r === 0 ? b0 / curPay[k] : -Math.log(1 - b0 * r / curPay[k]) / Math.log(1 + r))))
+      ? Math.min(600, Math.max(1, Math.round(r === 0 ? b0 / curPay[k] : -Math.log(1 - b0 * r / curPay[k]) / Math.log(1 + r))))
       : 600;
   });
   const recalcPay = (k, m) => {
@@ -896,19 +896,22 @@ function dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, curMins) {
     return `<div class="alert ok" style="margin:8px 0 0"><b>Цель уже выполнена.</b> После Дня Х (${label(dayXM)}) обязательные платежи составят <b>${money(baseMinsX)}/мес</b> — дополнительных взносов не требуется.</div>`;
   }
   const sol = solveDayXGoal(target, mNow, dayXM);
-  const totalOwnTopUp = sol.budget * monthsLeft;
-  const totalOwnMonthly = ownNow + sol.budget;
+  const totalOwnMonthly = Math.max(ownNow, r2(sol.budget + baseMins(S) - compRef(S)));
+  const topUpNow = Math.max(0, r2(totalOwnMonthly - ownNow));
+  const totalOwnTopUp = r2(topUpNow * monthsLeft);
+  const altOwnMonthly = Math.max(ownNow, r2(sol.altBudget + baseMins(S) - compRef(S)));
+  const altTopUpNow = Math.max(0, r2(altOwnMonthly - ownNow));
   const modeName = sol.mode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
   const closedTxt = sol.closedByDayX.length ? ` · закроется: <b>${sol.closedByDayX.map(k => esc(S.loans[k].name)).join(', ')}</b>` : '';
   return `<div class="strat-do" style="margin-top:10px">
-      <div style="font-size:15.5px">Нужно докидывать: <b class="pos">+${money(sol.budget)}/мес</b> сверх графика</div>
+      <div style="font-size:15.5px">Нужно докидывать: <b class="pos">+${money(topUpNow)}/мес</b> сверх текущих ${money(ownNow)}</div>
       <div class="note" style="margin:3px 0 0">Всего из своих до Дня Х: <b>${money(totalOwnMonthly)}/мес</b> (${monthsLeft} мес. = <b>${money(totalOwnTopUp)}</b> сверху; с учётом снижения платежей в долг уйдёт <b>${money(sol.totalExtra)}</b>).</div>
-      <div class="note" style="margin:4px 0 0">В банке выбирать: <b>${modeName}</b>${sol.altBudget > sol.budget + 1000 ? ' (дешевле на ' + money(sol.altBudget - sol.budget) + '/мес, чем другой режим)' : ''}.</div>
+      <div class="note" style="margin:4px 0 0">В банке выбирать: <b>${modeName}</b>${altTopUpNow > topUpNow + 1000 ? ' (дешевле на ' + money(altTopUpNow - topUpNow) + '/мес, чем другой режим)' : ''}.</div>
     </div>
     <div class="kv" style="margin-top:6px"><span>Платежи после Дня Х (${label(dayXM)})</span><b class="pos">${money(sol.minsAfter)}/мес <span class="note" style="margin:0">(вместо ${money(baseMinsX)})</span></b></div>
     ${closedTxt ? `<div class="note" style="margin:4px 0 0">К Дню Х${closedTxt}</div>` : ''}
     <div class="row" style="margin-top:10px">
-      <button class="btn primary" id="btnApplyDayX" data-bud="${sol.budget}" data-mode="${sol.mode}">Показать на графике (+${money(sol.budget)}/мес)</button>
+      <button class="btn primary" id="btnApplyDayX" data-bud="${sol.budget}" data-mode="${sol.mode}">Показать на графике (${money(totalOwnMonthly)}/мес из своих)</button>
     </div>`;
 }
 
