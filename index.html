@@ -416,7 +416,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
           }
         });
         if (entry && entry.sync) ids.forEach(k => {
-          if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) { bal[k] = r2(Math.max(0, entry.sync[k])); carry[k] = 0; }
+          if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) { bal[k] = r2(Math.max(0, entry.sync[k])); carry[k] = 0; if ((rec.loans[k].extraPrinc || 0) > 0.004) recalcPay(k, m); }
         });
       } else if (!noPlan) {
         const budget = budgetFor(S, comp); rec.budget = budget;
