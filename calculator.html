@@ -641,23 +641,78 @@ function eventsForPeriod(rules, prevDate, curDate, firstPayDate, m, midMode) {
   return evs;
 }
 
+function calendarPayment(p, balance, firstIndex, count, fromDate, accrued = 0) {
+  if (count <= 0) return 0;
+  if (!p.issue) return r2(annuity(balance, p.rate / 1200, count));
+  // Все повторные расчёты одного графика используют один календарь.
+  const factors = p.factors || [];
+  const fractions = []; let prev = fromDate;
+  for (let i = 0; i < count; i++) {
+    const k=firstIndex+i;
+    if(i>0 && factors[k]!=null){fractions.push(factors[k]);continue;}
+    const date=payDate(p.issue,k);
+    const f=p.rate/100 * yearFraction(i===0?prev:payDate(p.issue,k-1),date);
+    if(i>0) factors[k]=f;
+    fractions.push(f);
+  }
+  function finalDue(cents) {
+    let b = Math.round(balance*100), carry = Math.round(accrued*100);
+    for (let i = 0; i < count; i++) {
+      const interest = carry + Math.round(b * fractions[i]+1e-7);
+      if (i === count - 1) return (b + interest)/100;
+      if (cents < interest) carry = interest - cents;
+      else { b -= cents - interest; carry = 0; }
+      if (b <= 0) return 0;
+    }
+  }
+  let discount = 1, sum = 0;
+  for (const f of fractions) { discount /= 1 + f; sum += discount; }
+  const guess = Math.max(1, Math.round((balance + accrued / (1 + fractions[0])) / sum * 100));
+  const closes = cents => finalDue(cents) <= cents / 100;
+  let low, high, step = 1;
+  if (closes(guess)) {
+    high = guess; low = Math.max(0, high - step);
+    while (low > 0 && closes(low)) { high = low; step *= 2; low = Math.max(0, guess - step); }
+  } else {
+    low = guess; high = guess + step;
+    while (!closes(high)) { low = high; step *= 2; high = guess + step; }
+  }
+  while (low + 1 < high) { const mid = Math.floor((low + high) / 2); if (finalDue(mid) <= mid / 100) high = mid; else low = mid; }
+  const a = finalDue(low), b = finalDue(high);
+  return (a > 0 && Math.abs(a - low / 100) < Math.abs(b - high / 100) ? low : high) / 100;
+}
+
 function simulate(p, extra, strategy, midMode = 'exact') {
+  p = {...p, factors:[]};
   const rm = p.rate / 1200, n = p.n;
   const rules = normalizeExtras(p, extra);
+  // При сокращении срока и довнесении разницы сохраняем один исходный
+  // календарь платежей, в том числе годовые поправки на округление.
+  const baseline = rules.length && p.ptype==='annuity' && !p.pay && n*p.rate>=6000 && strategy!=='payment'
+    ? simulate(p,null,'term',midMode) : null;
   const firstPayDate = p.issue ? payDate(p.issue, 1) : null;
   const interestForSeg = (bal, a, b) => bal > 0.004
     ? (p.issue ? r2(bal * p.rate / 100 * yearFraction(a, b)) : r2(bal * rm))
     : 0;
-  let bal = r2(p.amount), pay = r2(p.pay || annuity(bal, rm, n)), part = r2(bal / n), rolled = 0;
+  let bal = r2(p.amount), pay = p.ptype==='diff'?0:r2(p.pay || calendarPayment(p, bal, 1, n, p.issue ? payDate(p.issue, 0) : null)), part = r2(bal / n), rolled = 0;
   let carry = 0, recalculated = false, hadExtra = false;
   const rows = [];
   for (let m = 1; m <= 1200 && (bal > 0.004 || carry > 0.004); m++) {
     const prevDate = p.issue ? payDate(p.issue, m - 1) : null;
     const curDate = p.issue ? payDate(p.issue, m) : null;
+    // На длинных графиках округление на копейку накапливается. Уточняем
+    // платёж по остатку, не растягивая кредит после сокращения срока.
+    const reference=baseline?.[m-1]?.pay;
+    if(reference!=null && (!recalculated || strategy==='term')) pay=reference;
+    if (!baseline && m>1 && m<n && (m-1)%12===0 && n*p.rate>=6000 && p.ptype==='annuity'
+        && (!p.pay || recalculated) && (!hadExtra || strategy==='payment')) {
+      pay=calendarPayment(p,bal,m,n-m+1,prevDate,carry);
+    }
     const periodEvs = p.issue ? eventsForPeriod(rules, prevDate, curDate, firstPayDate, m, midMode) : [];
     const midEvs = midMode === 'exact' ? periodEvs.filter(e => e.ms < curDate) : [];
     const onDateEvs = midMode === 'exact' ? periodEvs.filter(e => e.ms === curDate) : periodEvs;
 
+    const payments=[];
     let segStart = prevDate;
     let periodInt = 0, midExtraCash = 0, midExtraInt = 0, midExtraPrinc = 0;
 
@@ -671,6 +726,7 @@ function simulate(p, extra, strategy, midMode = 'exact') {
       bal = r2(bal - exPrinc);
       periodInt = r2(totalAccrued - exInt);
       carry = 0;
+      payments.push({date:ev.ms,amount:r2(exInt+exPrinc),interest:exInt});
       midExtraCash = r2(midExtraCash + exInt + exPrinc);
       midExtraInt = r2(midExtraInt + exInt);
       midExtraPrinc = r2(midExtraPrinc + exPrinc);
@@ -679,13 +735,17 @@ function simulate(p, extra, strategy, midMode = 'exact') {
       if (exPrinc > 0 && (strategy === 'payment' || strategy === 'roll') && bal > 0.004) {
         const left = n - m + 1;
         if (left > 0) {
-          const np = r2(annuity(bal, rm, left)), nq = r2(bal / left);
+          const np = p.ptype==='diff'?0:calendarPayment(p, bal, m, left, ev.ms, periodInt), nq = r2(bal / left);
           rolled = r2(rolled + (p.ptype === 'annuity' ? pay - np : part - nq));
           pay = np; part = nq; recalculated = true;
         }
       }
     }
 
+    if (bal <= 0.004 && carry <= 0.004 && periodInt <= 0.004 && midExtraCash > 0) {
+      rows.push({ m, payments, date: segStart, pay: 0, interest: midExtraInt, principal: 0, extra: midExtraCash, extraInterest: midExtraInt, extraPrincipal: midExtraPrinc, balance: 0, carry: 0, midEvent: true });
+      break;
+    }
     const accrued = r2(periodInt + carry + (p.issue ? interestForSeg(bal, segStart, curDate) : (bal > 0.004 ? r2(bal * rm) : 0)));
     let interest = 0, principal = 0, pm = 0;
     if (bal > 0.004 || accrued > 0.004) {
@@ -722,29 +782,36 @@ function simulate(p, extra, strategy, midMode = 'exact') {
 
     let onDateEx = 0;
     const plannedOnDate = onDateEvs.reduce((acc, e) => r2(acc + e.amount), 0);
+    if(reference!=null && strategy==='roll') rolled=Math.max(0,r2(reference-pm));
     const wantOnDate = r2(plannedOnDate + (strategy === 'roll' && (hadExtra || plannedOnDate > 0) ? rolled : 0));
-    if (wantOnDate > 0 && bal > 0.004) {
-      onDateEx = Math.min(wantOnDate, bal);
-      bal = r2(bal - onDateEx);
+    let onDateInterest = 0;
+    if (wantOnDate > 0 && (bal > 0.004 || carry > 0.004)) {
+      onDateInterest = Math.min(wantOnDate, carry);
+      carry = r2(carry - onDateInterest);
+      const exPrincipal = Math.min(r2(wantOnDate - onDateInterest), bal);
+      onDateEx = r2(onDateInterest + exPrincipal);
+      bal = r2(bal - exPrincipal);
       hadExtra = true;
     }
 
+    if(onDateEx>0) payments.push({date:curDate,amount:onDateEx,interest:onDateInterest});
     rows.push({
-      m,
+      m, payments,
       date: curDate,
+      midEvent: midExtraCash > 0,
       pay: pm,
-      interest: r2(interest + midExtraInt),
+      interest: r2(interest + midExtraInt + onDateInterest),
       principal,
       extra: r2(onDateEx + midExtraCash),
-      extraInterest: midExtraInt,
-      extraPrincipal: r2(onDateEx + midExtraPrinc),
-      balance: bal
+      extraInterest: r2(midExtraInt + onDateInterest),
+      extraPrincipal: r2(onDateEx - onDateInterest + midExtraPrinc),
+      balance: bal, carry
     });
 
-    if (onDateEx > 0 && (strategy === 'payment' || strategy === 'roll') && bal > 0.004) {
+    if (onDateEx > onDateInterest && (strategy === 'payment' || strategy === 'roll') && bal > 0.004) {
       const left = n - m;
       if (left > 0) {
-        const np = r2(annuity(bal, rm, left)), nq = r2(bal / left);
+        const np = p.ptype==='diff'?0:calendarPayment(p, bal, m + 1, left, curDate), nq = r2(bal / left);
         rolled = r2(rolled + (p.ptype === 'annuity' ? pay - np : part - nq));
         pay = np; part = nq; recalculated = true;
       }
@@ -753,12 +820,12 @@ function simulate(p, extra, strategy, midMode = 'exact') {
   return rows;
 }
 
-function summarize(rows, start) {
+function summarize(rows, start, beforePayment = rows[start-1]?.midEvent) {
   let interestFrom = 0, paidFrom = 0;
   for (const r of rows) {
     if (r.m >= start) { interestFrom += r.interest; paidFrom += r.pay + r.extra; }
   }
-  const next = rows[start];
+  const next = rows[beforePayment ? start-1 : start];
   return { n: rows.length, interestFrom, paidFrom, payNext: next ? next.pay : 0, outNext: next ? next.pay + next.extra : 0, left: Math.max(0, rows.length - start) };
 }
 
@@ -1020,24 +1087,14 @@ function render() {
   syncSliders();
   const s = state, out = $('#results'), warns = [];
   const nTerm = Math.max(1, Math.round(s.years * 12 + s.months));
-  const r0 = s.rate / 1200;
   let n = nTerm, payOverride = 0;
   if (s.ptype === 'diff') {
     $('#payHint').textContent = 'Для дифференцированного платежа он считается по сроку.';
   } else if (s.pay > 0 && s.amount > 0) {
-    if (s.pay > s.amount * r0 + 0.5) {
-      payOverride = s.pay;
-      n = r0 === 0 ? Math.ceil(s.amount / s.pay) : Math.ceil(-Math.log(1 - s.amount * r0 / s.pay) / Math.log(1 + r0) - 0.05);
-      n = Math.min(1200, Math.max(1, n));
-      s.years = Math.floor(n / 12); s.months = n % 12;
-      $('#years').value = s.years; $('#months').value = s.months;
-      $('#payHint').textContent = 'Срок посчитан по этому платежу и ставке.';
-    } else {
-      warns.push('Платёж меньше начисляемых процентов, кредит так не погасится. Считаю платёж по сроку.');
-      $('#payHint').textContent = '';
-    }
+    payOverride = s.pay;
+    $('#payHint').textContent = 'Срок определяется по календарному графику.';
   } else {
-    $('#payHint').textContent = `Если пусто, платёж считается по сроку: ${money(annuity(s.amount, r0, nTerm))}. Введите платёж из договора, если он другой.`;
+    $('#payHint').textContent = `Если пусто, платёж считается по сроку: ${money(calendarPayment({rate:s.rate, issue:{y:s.issueY,m:s.issueM,d:s.issueD}}, s.amount, 1, nTerm, Date.UTC(s.issueY,s.issueM,s.issueD)))}. Введите платёж из договора, если он другой.`;
   }
   const p = { amount: s.amount, rate: s.rate, n, ptype: s.ptype, pay: payOverride, issue: { y: s.issueY, m: s.issueM, d: s.issueD } };
   const fail = (extra) => { chartData = null; updateBar(null); const bm = $('#baseMini'); if (bm) bm.innerHTML = ''; out.innerHTML = [...warns, ...extra].map(w => `<div class="warn">${w}</div>`).join(''); };
@@ -1051,16 +1108,24 @@ function render() {
   ];
   const hasExtra = allExtras.length > 0;
   const base = simulate(p, null, 'term', s.midMode);
+  if (base.at(-1).balance > 0.004 || (base.at(-1).carry || 0) > 0.004) return fail([`За 1200 месяцев кредит не погашен. Остаток основного долга: ${money(base.at(-1).balance)}; непогашенные проценты: ${money(base.at(-1).carry || 0)}.`]);
+  if (payOverride) {
+    p.n = n = base.length;
+    s.years = Math.floor(n / 12); s.months = n % 12;
+    $('#years').value = s.years; $('#months').value = s.months;
+  }
   const startOf = (e) => (e.y * 12 + e.m) - (s.issueY * 12 + s.issueM) + (e.d > s.issueD ? 1 : 0);
   let start = hasExtra ? Math.min(...allExtras.map(startOf)) : startOf({ y: s.extraY, m: s.extraM, d: s.extraD });
   if (hasExtra && start < 1) { warns.push('Дата досрочного платежа раньше первого платежа по кредиту. Считаю с первого платежа.'); start = 1; }
   if (start < 1) start = 1;
   if (hasExtra && start > base.length) return fail(['К выбранной дате кредит уже погашен по графику. Выберите дату раньше.']);
   if (start > base.length) start = base.length;
-  const bal0 = base[Math.max(0, start - 1)].balance;
-  if (hasExtra && bal0 <= 0.5 && start === base.length) return fail(['К выбранной дате остаток долга уже равен нулю. Выберите дату раньше.']);
+  const firstEvent = hasExtra ? Math.min(...allExtras.map(e=>dateMsUTC(e.y,e.m,e.d))) : null;
+  if(hasExtra && start===base.length && (s.midMode!=='exact'||firstEvent>=base.at(-1).date))
+    return fail(['На дату зачисления долг уже погашен по графику. Выберите более раннюю дату.']);
+
   if (!hasExtra) warns.push('Укажите сумму досрочного платежа, чтобы увидеть экономию.');
-  else if (allExtras.length === 1 && allExtras[0].mode === 'once' && allExtras[0].amount >= bal0) warns.push('Платёж не меньше остатка долга, поэтому кредит будет закрыт полностью.');
+
 
   const monthly = allExtras.some(e => e.mode === 'monthly');
   const rowsBy = {
@@ -1069,10 +1134,11 @@ function render() {
     roll: simulate(p, allExtras, 'roll', s.midMode)
   };
   const chosenRows = rowsBy[s.strategy];
-  const sb = summarize(base, start);
+  const sb = summarize(base, start, !hasExtra || chosenRows[start-1]?.midEvent);
   const sumBy = { term: summarize(rowsBy.term, start), payment: summarize(rowsBy.payment, start), roll: summarize(rowsBy.roll, start) };
-  const sc = sumBy[s.strategy];
-  const saving = sb.interestFrom - sc.interestFrom;
+  const sc = hasExtra ? sumBy[s.strategy] : sb;
+  const rowLabel = (rows, short = false) => { const d = new Date(rows[rows.length - 1].date); return d.getUTCDate() + ' ' + (short ? MONTHS : MONTHS_GEN)[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  const saving = r2(sb.interestFrom - sc.interestFrom);
   const cut = sb.n - sc.n;
   const Nh = base.length;
 
@@ -1093,7 +1159,7 @@ function render() {
     items.push({ key: 'term', name: 'Сократить срок', sub: sumBy.term, note: 'Платёж прежний, срок короче.' });
     items.push({ key: 'roll', name: 'Снизить платёж и докладывать разницу', sub: sumBy.roll, note: 'Платёж по графику падает, а разницу вы докладываете в следующий досрочный взнос.' });
   }
-  items.push({ key: 'payment', name: 'Снизить платёж', sub: sumBy.payment, note: 'Срок прежний, обязательный платёж меньше. Экономия ниже: освободившиеся деньги не идут на погашение долга.' });
+  items.push({ key: 'payment', name: 'Снизить платёж', sub: sumBy.payment, note: 'Обязательный платёж меньше; при повторных взносах срок может сократиться.' });
   items.forEach(it => { it.econ = econOf(it.key); it.paid = totBy[it.key].paid; });
   items.sort((a, b) => b.econ - a.econ);
   const best = items[0], second = items[1];
@@ -1103,7 +1169,7 @@ function render() {
   let verdict, verdictSub = '';
   if (!hasExtra) verdict = 'Укажите сумму досрочного взноса, чтобы сравнить стратегии.';
   else {
-    verdict = `Больше всего сэкономите, если ${best.key === 'payment' ? 'снижать платёж' : 'сокращать срок'}${best.also ? ' (или снижать платёж и докладывать разницу)' : ''}.`;
+    verdict = `Больше всего сэкономите, если ${best.key === 'payment' ? 'снижать платёж' : best.key==='roll' ? 'снижать платёж и довносить разницу' : 'сокращать срок'}${best.also ? ' (или снижать платёж и докладывать разницу)' : ''}.`;
     verdictSub = `Экономия на процентах ${money(best.econ)}, за весь кредит выплатите ${money(best.paid)} вместо ${money(tb.paid)}.`;
     if (second && best.econ - second.econ > 1) verdictSub += ` Это на ${money(best.econ - second.econ)} больше, чем «${lc(second.name)}».`;
   }
@@ -1115,7 +1181,7 @@ function render() {
   };
   const DESC = {
     term: 'Платёж прежний, кредит закроется раньше.',
-    payment: 'Платёж меньше, срок прежний.',
+    payment: 'Платёж меньше; срок зависит от досрочных взносов.',
     roll: 'Платёж меньше, а разницу вносите досрочно.'
   };
   const stratHTML = items.map(it => {
@@ -1123,27 +1189,18 @@ function render() {
     const on = it.key === s.strategy || it.also === s.strategy;
     const desc = it.also ? DESC.term + ' Если снижать платёж и докладывать разницу, результат тот же.' : DESC[it.key];
     return `<button type="button" class="strategy" data-pick="${it.key}" aria-pressed="${on}">
-      ${isBest && hasExtra ? '<span class="badge">выгоднее всего</span>' : ''}
+      ${isBest && hasExtra && it.econ>0.004 ? '<span class="badge">выгоднее всего</span>' : ''}
       <span class="st-top"><span class="st-ico">${ICON[it.key]}</span><span class="radio"></span></span>
       <span class="st-title">${it.name}</span>
       <span class="st-desc">${desc}</span>
-      <span class="st-save">${money(it.econ)}<small>экономия на процентах</small></span>
-      <span class="st-meta"><span>Последний платёж <b>${shortLabelOf(it.sub.n)}</b></span><span>Всего выплатите <b>${money(it.paid)}</b></span></span>
+      <span class="st-save">${money(Math.abs(it.econ))}<small>${it.econ< -0.004?'дополнительные проценты':'экономия на процентах'}</small></span>
+      <span class="st-meta"><span>Последний платёж <b>${rowLabel(rowsBy[it.key], true)}</b></span><span>Всего выплатите <b>${money(it.paid)}</b></span></span>
     </button>`;
   }).join('');
 
 
-  let leadSub;
-  if (s.strategy === 'term') {
-    leadSub = cut > 0
-      ? `Срок короче на ${termText(cut)}. Последний платёж: ${labelOf(sc.n)}, раньше было ${labelOf(sb.n)}.`
-      : 'Срок не изменится.';
-  } else if (s.strategy === 'payment') {
-    leadSub = `Платёж в месяц снизится с ${money(sb.payNext)} до ${money(sc.payNext)}. Срок остаётся прежним: ${labelOf(sb.n)}.`;
-  } else {
-    leadSub = `Платёж по графику снизится с ${money(sb.payNext)} до ${money(sc.payNext)}, а вы вносите ${money(sc.outNext)} в месяц. Срок короче на ${termText(cut)}, последний платёж: ${labelOf(sc.n)}.`;
-  }
-  leadSub = leadSub.replace(/\.\./g, '.');
+  const daysSaved=Math.round((base.at(-1).date-chosenRows.at(-1).date)/DAY);
+  const shorter=cut>0?termText(cut):daysSaved>0?daysSaved+' дн.':'';
   const payDiff = sc.payNext - sb.payNext;
   const showOut = monthly || s.strategy === 'roll';
 
@@ -1156,7 +1213,7 @@ function render() {
     tl = [['Платёж сейчас', sb.payNext / mx, money(sb.payNext), false], ['Платёж после', sc.payNext / mx, money(sc.payNext), true]];
   } else {
     const mx = Math.max(sb.left, 1);
-    tl = [['По графику', 1, 'до ' + shortLabelOf(sb.n), false], ['С досрочными', sc.left / mx, 'до ' + shortLabelOf(sc.n), true]];
+    tl = [['По графику', 1, 'до ' + rowLabel(base, true), false], ['С досрочными', sc.left / mx, 'до ' + rowLabel(chosenRows, true), true]];
   }
   const tlHTML = `<div class="tl">${tl.map(([name, w, end, isNew]) => `<div class="tl-row"><span class="tl-name">${name}</span><div class="tl-track"><div class="tl-fill ${isNew ? 'new' : ''}" style="width:${Math.max(2, Math.min(100, w * 100)).toFixed(1)}%"></div></div><span class="tl-end">${end}</span></div>`).join('')}</div>`;
 
@@ -1196,17 +1253,17 @@ function render() {
     else if (monthly || s.strategy === 'roll') paySub = exNext > 0.005 ? `+ ${money(exNext)} досрочно` : '';
     else paySub = `+ ${money(allExtras[0].amount)} разово, ${allExtras[0].d} ${MONTHS[allExtras[0].m]} ${allExtras[0].y}`;
   }
-  const oldPayVal = s.ptype === 'diff' ? `${money(base[0].pay)} → ${money(base[base.length - 1].pay)}` : money(sb.payNext);
+  const oldPayVal = s.ptype === 'diff' && !hasExtra ? `${money(base[0].pay)} → ${money(base[base.length - 1].pay)}` : money(sb.payNext);
   const oldPaySub = s.ptype === 'diff' ? '1-й → последний платёж' : '';
   const newPayVal = s.ptype === 'diff'
-    ? (hasExtra && sc.payNext > 0 ? `${money(sc.payNext)} → ${money(chosenRows[chosenRows.length - 1].pay)}` : oldPayVal)
+    ? (hasExtra && sc.payNext===0?money(0):hasExtra && sc.payNext > 0 ? `${money(sc.payNext)} → ${money(chosenRows[chosenRows.length - 1].pay)}` : oldPayVal)
     : money(sc.payNext);
   const oldTermSub = hasExtra ? `осталось ${termText(sb.left)}` : `срок ${termText(sb.n)}`;
   const newTermSub = hasExtra ? `осталось ${termText(sc.left)}` : `срок ${termText(sc.n)}`;
   const baRows = [
     ['Платёж в месяц', oldPayVal, oldPaySub, newPayVal, paySub, payDiff < -0.005 ? signed(payDiff) : ''],
-    ['Последний платёж', shortLabelOf(sb.n), oldTermSub, shortLabelOf(sc.n), newTermSub, cut > 0 ? '−' + termText(cut) : ''],
-    ['Проценты за весь срок', money(tb.interest), '', money(tc.interest), '', totalSave > 0.005 ? signed(tc.interest - tb.interest) : ''],
+    ['Последний платёж', rowLabel(base, true), oldTermSub, rowLabel(chosenRows, true), newTermSub, shorter ? '−' + shorter : ''],
+    ['Проценты за весь срок', money(tb.interest), '', money(tc.interest), '', Math.abs(totalSave) > 0.004 ? signed(tc.interest - tb.interest) : ''],
     ['Всего выплатите', money(tb.paid), '', money(tc.paid), '', '']
   ];
   const baCell = (side, k, v, sub, d, last) => `<div class="ba-cell ${side}${last ? ' last' : ''}"><div class="ba-k">${k}</div><div class="ba-v">${v}</div>${sub ? `<div class="ba-s">${sub}</div>` : ''}${d ? `<div class="ba-d">${d}</div>` : ''}</div>`;
@@ -1218,8 +1275,10 @@ function render() {
 
   let leadNote;
   if (!hasExtra) leadNote = 'Добавьте сумму досрочного взноса, чтобы увидеть экономию.';
-  else if (s.strategy === 'payment') leadNote = `Платёж снизится на <b>${money(-payDiff)}</b> в месяц, срок прежний. Эти деньги останутся у вас.`;
-  else leadNote = cut > 0 ? `Кредит закончится на <b>${termText(cut)}</b> раньше, ${labelOf(sc.n)}. Эти деньги останутся у вас.` : 'Срок не изменится.';
+  else if (chosenRows.at(-1).pay===0 && chosenRows.at(-1).midEvent) leadNote = `Полное погашение — <b>${rowLabel(chosenRows)}</b>.`;
+  else if (s.strategy === 'payment' && payDiff>=-0.004) leadNote = `Следующий платёж — ${money(sc.payNext)}. Последний платёж — ${rowLabel(chosenRows)}.`;
+  else if (s.strategy === 'payment') leadNote = `Платёж снизится на <b>${money(-payDiff)}</b> в месяц, последний платёж — ${rowLabel(chosenRows)}.`;
+  else leadNote = cut > 0 ? `Кредит закончится на <b>${termText(cut)}</b> раньше, ${rowLabel(chosenRows)}. Эти деньги останутся у вас.` : 'Срок не изменится.';
   const share = tb.interest > 0 ? Math.max(0, Math.min(1, totalSave / tb.interest)) : 0;
   const RC = 2 * Math.PI * 54;
   const ringHTML = `<div class="ring" aria-label="На ${Math.round(share * 100)}% меньше процентов банку">
@@ -1228,9 +1287,9 @@ function render() {
     </div>`;
 
   updateBar(
-    hasExtra ? Math.max(0, saving) : null,
+    hasExtra ? saving : null,
     hasExtra
-      ? (s.strategy === 'payment' ? ['Платёж', money(sc.payNext)] : ['Срок', cut > 0 ? '−' + termText(cut) : 'без изменений'])
+      ? (s.strategy === 'payment' ? ['Платёж', money(sc.payNext)] : ['Срок', shorter ? '−' + shorter : 'без изменений'])
       : ['Платёж', money(base[0].pay)],
     !hasExtra ? ['Переплата', money(tb.interest)] : null
   );
@@ -1240,11 +1299,11 @@ function render() {
     <div class="lead" id="lead">
       <div class="lead-top">
         <div>
-          <p class="lead-label">Вы сэкономите на процентах</p>
-          <div class="lead-num">${num2(Math.max(0, saving))}<span class="cur">₽</span></div>
+          <p class="lead-label">${saving<0?'Дополнительные проценты':'Вы сэкономите на процентах'}</p>
+          <div class="lead-num">${num2(Math.abs(saving))}<span class="cur">₽</span></div>
           <p class="lead-note">${leadNote}</p>
         </div>
-        ${ringHTML}
+        ${saving<0?'':ringHTML}
       </div>
       ${baHTML}
     </div>
@@ -1269,7 +1328,7 @@ function render() {
       <div class="years" id="schedYears" role="group" aria-label="Год"></div>
       <div class="plist2" id="schedList"></div>
     </div>
-    <p class="fine">Проценты считаются как в банке: остаток × ставка × число дней между платежами / 365 (в високосный год 366), с округлением до копеек. Если дата платежа выпадает на выходной, банк может перенести её, тогда суммы будут отличаться на копейки. Страховки и комиссии не учитываются. Условия досрочного погашения смотрите в договоре.</p>`;
+    <p class="fine">Проценты считаются как в банке: остаток × ставка × число дней между платежами / 365 (в високосный год 366), с округлением до копеек. Для длинных аннуитетов с высокой ставкой плановый платёж уточняется ежегодно из-за округления. Переносы дат банком и условия договора могут изменить суммы. Страховки и комиссии не учитываются. Условия досрочного погашения смотрите в договоре.</p>`;
 
   schedData = { bank: base, with: chosenRows, start, hasExtra };
   renderSched();
@@ -1295,11 +1354,11 @@ function renderSched() {
   $('#schedList').innerHTML = rows.filter(r => yearOf(r) === schedYear).map(r => {
     const d = new Date(r.date);
     return `<div class="prow2 ${r.extra > 0 ? 'ex' : ''}">
-      <div class="pr-top"><b>${d.getUTCDate()} ${MONTHS_GEN[d.getUTCMonth()]} — ${money(r.pay)}</b><span>Остаток ${money(r.balance)}</span></div>
+      <div class="pr-top"><b>${d.getUTCDate()} ${MONTHS_GEN[d.getUTCMonth()]} — ${r.pay===0 && r.midEvent ? 'закрытие' : money(r.pay)}</b><span>Остаток ${money(r.balance)}</span></div>
       <div class="pr-parts">
         <div>Основной долг<b>${money(r.principal)}</b></div>
-        <div>Проценты<b>${money(r.interest)}</b></div>
-        ${r.extra > 0 ? `<div class="good">Досрочно<b>${money(r.extra)}</b>${r.extraInterest > 0.005 ? ` <span style="font-size:12px;color:var(--muted)">(в т.ч. % ${money(r.extraInterest)})</span>` : ''}</div>` : ''}
+        <div>Проценты<b>${money(r.interest - r.extraInterest)}</b></div>
+        ${r.payments.map(e=>{const when=new Date(e.date);return `<div class="good">Досрочно ${when.getUTCDate()} ${MONTHS_GEN[when.getUTCMonth()]} ${when.getUTCFullYear()}<b>${money(e.amount)}</b>${e.interest>0?` <span style="font-size:12px;color:var(--muted)">(в т.ч. % ${money(e.interest)})</span>`:''}</div>`}).join('')}
       </div>
     </div>`;
   }).join('');
@@ -1370,7 +1429,10 @@ function drawChart() {
     curL.setAttribute('x1', x(i)); curL.setAttribute('x2', x(i));
     curB.setAttribute('cx', x(i)); curB.setAttribute('cy', y(bb));
     curC.setAttribute('cx', x(i)); curC.setAttribute('cy', y(bc));
-    ro.innerHTML = `<b>${shortLabelOf(i)}</b>, платёж №${i}<br>Без досрочного: ${money(bb)} · С досрочным: <b>${money(bc)}</b>`;
+    const shownDate = chosen[i - 1] && chosen[i - 1].date;
+    const shown = shownDate ? new Date(shownDate) : null;
+    const dateLabel = shown ? shown.getUTCDate() + ' ' + MONTHS[shown.getUTCMonth()] + ' ' + shown.getUTCFullYear() : shortLabelOf(i);
+    ro.innerHTML = `<b>${dateLabel}</b>, платёж №${i}<br>Без досрочного: ${money(bb)} · С досрочным: <b>${money(bc)}</b>`;
   });
   el.addEventListener('pointerleave', () => { cur.style.display = 'none'; ro.innerHTML = idle; });
 }
@@ -1388,8 +1450,8 @@ function updateBar(saving, second, fallbackFirst) {
   barHasData = saving !== null || Boolean(fallbackFirst);
   if (barHasData) {
     if (saving !== null) {
-      $('#mbar .mb-item:first-child .mb-k').textContent = 'Экономия';
-      $('#mbSave').textContent = money(saving);
+      $('#mbar .mb-item:first-child .mb-k').textContent = saving<0?'Доплата':'Экономия';
+      $('#mbSave').textContent = money(Math.abs(saving));
     } else if (fallbackFirst) {
       $('#mbar .mb-item:first-child .mb-k').textContent = fallbackFirst[0];
       $('#mbSave').textContent = fallbackFirst[1];

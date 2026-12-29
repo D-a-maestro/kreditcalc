@@ -135,6 +135,11 @@ details.more summary::after { content:'+'; font-size:22px; font-weight:400; colo
 details.more[open] summary::after { content:'−'; }
 details.more .in { padding-top:16px; }
 .table-scroll { overflow-x:auto; }
+.card table select[id^="mode_"] { height:40px; padding:0 6px; font-size:15px; }
+@media(min-width:641px){
+  .card table select[id^="mode_"] { min-width:106px; }
+  .card table td.scheduled { white-space:nowrap; }
+}
 th.grp { text-align:center; border-bottom:2px solid var(--line-strong); color:var(--ink); font-weight:600; }
 .card table input { min-width:104px; height:40px; padding:0 10px; font-size:15.5px; }
 #calcWrap iframe { width:100%; height:calc(100vh - 190px); min-height:680px; border:1px solid var(--line); border-radius:24px; background:var(--bg); display:block; }
@@ -302,7 +307,7 @@ const DAY = 86400000;
 // месяц последнего прошедшего платежа (для нового трекера)
 function defaultStart() { const n = new Date(), d = n.getDate() >= 28 ? n : new Date(n.getFullYear(), n.getMonth() - 1, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 const DEFAULTS = {
-  settings: { budget: 0, budgetExtra: true, bonus: 0, bonusMonth: 12, compOn: false, compEnd: '2029-03-31', compLimit: 0, compFirst: 0, goal: 'free',
+  settings: { includeFirst:false, budget: 0, budgetExtra: true, bonus: 0, bonusMonth: 12, compOn: false, compEnd: '2029-03-31', compLimit: 0, compFirst: 0, goal: 'free',
               order: [], orderMode: 'auto', startMonth: defaultStart(), payDay: 28, slice: '2029-03-31' },
   loans: {},
   log: {}
@@ -346,9 +351,14 @@ function yf(a, b) {
 function hasEntry(e) { return !!(e && (e.done || (e.extra && Object.keys(e.extra).length) || (e.sync && Object.keys(e.sync).length) || (e.split && Object.keys(e.split).length) || (e.xsplit && Object.keys(e.xsplit).length))); }
 
 // Расчёт: факт (то, что вы внесли) + прогноз по плану (дальше). noPrepay=true — график без досрочек.
-function baseMins(S) { return r2(Object.values(S.loans).reduce((q, l) => q + (l.bal0 > 0.004 ? Number(l.pay) || 0 : 0), 0)); }
+function baseMins(S) { return r2(Object.values(S.loans).reduce((q, l) => q + (startM(l) === 0 && l.bal0 > 0.004 ? Number(l.pay) || 0 : 0), 0)); }
 // компенсация на начало: собственные деньги = budget + baseMins - compRef; в каждом месяце к ним прибавляется фактическая компенсация comp
-function compRef(S) { return S.settings.compOn && Object.values(S.loans).some(l => l.comp) ? Number(S.settings.compFirst) || 0 : 0; }
+function firstComp(S) {
+  const st=S.settings;
+  if (!st.compOn || dt(0)>isoMs(st.compEnd)) return 0;
+  return r2(Math.min(st.compFirst || 0, st.includeFirst ? st.compLimit || 0 : Infinity));
+}
+function compRef(S) { return firstComp(S); }
 function budgetFor(S, comp) { return Math.max(0, r2(S.settings.budget + baseMins(S) - compRef(S) + (comp || 0))); }
 function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id}, extra: {m, amount, target}, prepayMode: 'payment'|'term' }
   opt = opt || {};   // noPlan=true — без прогноза плана: после последнего отмеченного месяца только платежи по графику
@@ -367,7 +377,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
       : 600;
   });
   const recalcPay = (k, m) => {
-    const appliedMode = opt.planStart != null && (m < opt.planStart || hasEntry(S.log[keyOf(m)])) ? normGoal(S.settings.goal) : prepayMode;
+    const appliedMode = S.log[keyOf(m)]?.modes?.[k] || (hasEntry(S.log[keyOf(m)]) ? normGoal(st.goal) : prepayMode);
     if (appliedMode !== 'payment' || bal[k] <= 0.004) return;
     const L = S.loans[k], left = Math.max(1, remM[k] - (m - startM(L) + 1));
     const r = (Number(L.rate) || 0) / 1200;
@@ -381,16 +391,16 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
   const tot = { int: 0, comp: 0, extra: 0 }, intBy = {};
   ids.forEach(k => intBy[k] = 0);
   let compLeft = r2(Number(st.compLimit) || 0), prevMortInt = 0;
-  for (let m = 0; m < 600; m++) {
+  for (let m = 0; m < (opt.stopAfter == null ? 600 : Math.min(600,opt.stopAfter+1)); m++) {
     const date = dt(m), key = keyOf(m), entry = S.log[key];
     let comp = 0;
     if (st.compOn && date <= compEndMs) {
-      if (m === 0) comp = r2(Number(st.compFirst) || 0);
+      if (m === 0) { comp=firstComp(S); if(st.includeFirst) compLeft=r2(compLeft-comp); }
       else { comp = r2(Math.min(prevMortInt, compLeft)); compLeft = r2(compLeft - comp); }
     }
     const rec = { m, key, date, comp, loans: {}, fact: false, shortfall: 0, bonus: 0, mins: 0, budget: 0 };
     let mins = 0, mortInt = 0;
-    const isFact = !noPrepay && (hasEntry(entry) || m <= lastLogged);
+    const isFact = !noPrepay && hasEntry(entry);
     ids.forEach(k => {
       const L = S.loans[k];
       if (m > 0 && m === startM(L)) bal[k] = r2(Number(L.bal0) || 0);
@@ -416,7 +426,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
     rec.mins = mins; prevMortInt = mortInt;
     if (!noPrepay) {
       if (hasEntry(entry) || m <= lastLogged) {
-        rec.fact = true;
+        rec.fact = isFact;
         ids.forEach(k => {
           if (rec.loans[k].open <= 0.004) return;
           const want = r2(Math.max(0, (entry && entry.extra && entry.extra[k]) || 0));
@@ -436,13 +446,21 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
           }
         });
         if (entry && entry.sync) ids.forEach(k => {
-          if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) { bal[k] = r2(Math.max(0, entry.sync[k])); carry[k] = 0; if ((rec.loans[k].extraPrinc || 0) > 0.004) recalcPay(k, m); }
+          if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) {
+            const actual = r2(Math.max(0, entry.sync[k]));
+            rec.loans[k].adjustment = r2(actual - bal[k]);
+            bal[k] = actual; carry[k] = 0;
+            if ((rec.loans[k].extraPrinc || 0) > 0.004) recalcPay(k, m);
+          }
         });
+        if (entry?.nextPay) for (const k of ids) {
+          if (entry.nextPay[k] > 0 && bal[k] > 0.004) curPay[k] = r2(entry.nextPay[k]);
+        }
       } else if (!noPlan && (opt.planStart == null || m >= opt.planStart) && (opt.planEnd == null || m < opt.planEnd)) {
-        const budget = budgetFor(S, comp); rec.budget = budget;
-        let pool = r2(budget - mins);
+        const budget = opt.ownMonthly == null ? budgetFor(S, comp) : r2(opt.ownMonthly+comp); rec.budget = budget;
+        if (st.bonus > 0 && new Date(date).getUTCMonth() + 1 === st.bonusMonth) rec.bonus = st.bonus;
+        let pool = r2(budget + rec.bonus - mins);
         if (pool < 0) { rec.shortfall = r2(-pool); pool = 0; }
-        if (m > 0 && st.bonus > 0 && new Date(date).getUTCMonth() + 1 === st.bonusMonth) { pool = r2(pool + st.bonus); rec.bonus = st.bonus; }
         let order = orderFor(S, baseOrd, comp > 0.005);
         const tg = opt.targets && opt.targets[m];
         if (tg) order = [tg].concat(order.filter(x => x !== tg));
@@ -482,8 +500,14 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
     months.push(rec);
     if (m >= maxStart && ids.every(k => bal[k] <= 0.004 && carry[k] <= 0.004)) break;
   }
-  tot.comp = r2(months.reduce((s, r) => s + (r.m > 0 ? r.comp : 0), 0));
-  return { months, ends, tot, intBy, lastLogged, completed: months.at(-1)?.m>=maxStart && ids.every(k=>bal[k]<=0.004&&carry[k]<=0.004) };
+  // Последнее возмещение — отдельное поступление, оно не продлевает срок долга.
+  const finalMonth = months.length;
+  const finalComp = st.compOn && dt(finalMonth)<=compEndMs && ids.every(k=>bal[k]<=0.004&&carry[k]<=0.004)
+    ? r2(Math.min(prevMortInt,compLeft)) : 0;
+  tot.comp = r2(months.reduce((s,r)=>s+(r.m>0||st.includeFirst?r.comp:0),finalComp));
+  tot.paid = r2(months.reduce((sum,r)=>sum+r.mins,tot.extra));
+  tot.adjustment = r2(months.reduce((sum,r)=>sum+ids.reduce((v,k)=>v+(r.loans[k].adjustment||0),0),0));
+  return { months, ends, finalComp, tot, intBy, lastLogged, completed: months.at(-1)?.m>=maxStart && ids.every(k=>bal[k]<=0.004&&carry[k]<=0.004) };
 }
 function balancesAt(S, sim, m) {
   const o = {};
@@ -634,6 +658,13 @@ function merge(base, add) {
     base.loans = nl;
   }
   if (add.log) base.log = add.log;
+  // Старый формат хранил только один режим. Зафиксировать его до смены прогноза.
+  for(const entry of Object.values(base.log)){
+    for(const k of Object.keys({...entry.extra,...entry.xsplit})){
+      entry.modes ??= {};
+      entry.modes[k] ??= normGoal(base.settings.goal);
+    }
+  }
   if (add.settings && add.settings.budgetExtra === undefined && Object.keys(base.loans).length > 0 && base.settings.budget > 0) {
     const mins = Object.values(base.loans).reduce((q, l) => q + (l.bal0 > 0.5 ? Number(l.pay) || 0 : 0), 0);
     const comp0 = base.settings.compOn && Object.values(base.loans).some(l => l.comp) ? Number(base.settings.compFirst) || 0 : 0;
@@ -657,7 +688,7 @@ function validateBackup(data) {
   fields(data,['settings','loans','log'],'формат');
   fields(data.settings,Object.keys(DEFAULTS.settings),'настройки');
   const st=data.settings;
-  const rules={budget:num,budgetExtra:bool,bonus:num,bonusMonth:v=>integer(v,1,12),compOn:bool,compEnd:ymd,compLimit:num,compFirst:num,
+  const rules={includeFirst:bool,budget:num,budgetExtra:bool,bonus:num,bonusMonth:v=>integer(v,1,12),compOn:bool,compEnd:ymd,compLimit:num,compFirst:num,
     goal:v=>['payment','term','free'].includes(v),orderMode:v=>['auto','manual'].includes(v),order:v=>Array.isArray(v)&&v.every(id)&&new Set(v).size===v.length,
     startMonth:ym,payDay:v=>integer(v,1,31),slice:ymd};
   for(const [k,v] of Object.entries(st))if(!rules[k]||!rules[k](v))fail('настройка '+k);
@@ -669,13 +700,20 @@ function validateBackup(data) {
   if(own(data,'log')&&!obj(data.log))fail('журнал');
   for(const [month,e] of Object.entries(data.log||{})){
     if(!ym(month))fail('месяц');
-    fields(e,['done','extra','sync','split','xsplit'],'запись месяца');
+    fields(e,['done','extra','sync','split','xsplit','modes','nextPay'],'запись месяца');
     if(own(e,'done')&&!bool(e.done))fail('отметка месяца');
-    for(const f of ['extra','sync','split','xsplit'])if(own(e,f)){
+    for(const [k,x] of Object.entries(e.xsplit||{})){
+      const amount=e.extra?.[k];
+      if(amount!=null && x && ((x.int||0)+(x.princ||0)>amount+0.004 ||
+          (x.int!=null && x.princ!=null && Math.abs(x.int+x.princ-amount)>0.004)))fail('разбивка за '+month);
+    }
+    for(const f of ['extra','sync','split','xsplit','modes','nextPay'])if(own(e,f)){
       if(!obj(e[f]))fail('суммы месяца');
       for(const [k,v] of Object.entries(e[f])){
         if(!id(k)||!own(data.loans,k))fail('ссылка на кредит');
-        if(f==='extra'||f==='sync'){if(!num(v))fail('сумма');}
+        if(f==='modes'){if(!['term','payment'].includes(v))fail('режим');}
+        else if(f==='nextPay'){if(!num(v)||v<=0)fail('платёж банка');}
+        else if(f==='extra'||f==='sync'){if(!num(v))fail('сумма');}
         else {fields(v,['int','princ'],'разбивка');if(Object.values(v).some(n=>!num(n)))fail('разбивка');}
       }
     }
@@ -781,7 +819,7 @@ function renderPay() {
   const maxM = Math.max(c.base.months.length + 1, ui.month + 1);
   for (let i = 0; i <= maxM; i++) { const k = keyOf(i); const mark = hasEntry(S.log[k]) ? ' ✓' : ''; opts += `<option value="${i}" ${i === m ? 'selected' : ''}>${labelFull(i)}${mark}</option>`; }
   let rows = '';
-  const hasBankData = Boolean(entry && ((entry.xsplit && Object.keys(entry.xsplit).length) || (entry.sync && Object.keys(entry.sync).length)));
+  const hasBankData = Boolean(entry && ((entry.nextPay && Object.keys(entry.nextPay).length) || (entry.xsplit && Object.keys(entry.xsplit).length) || (entry.sync && Object.keys(entry.sync).length)));
   const bv = ui.bankVerify || hasBankData;
   DISPLAY.forEach(k => {
     const L = S.loans[k], r = rec ? rec.loans[k] : null;
@@ -794,11 +832,13 @@ function renderPay() {
     const epVal = xs && typeof xs.princ === 'number' ? moneyIn(xs.princ) : '';
     const dis = closed ? 'disabled' : '';
     rows += `<tr><td>${esc(L.name)}${closed ? ' <span class="note">' + (m < startM(L) ? 'подключится с ' + label(startM(L)) : 'закрыт') + '</span>' : ''}</td>
-      <td>${closed ? '—' : money(L.pay)}</td>
+      <td class="scheduled">${closed ? '—' : moneyIn(r.pay)+' ₽'}</td>
       <td><input type="text" inputmode="decimal" id="ex_${k}" value="${exVal}" placeholder="${esc(planV || '0')}" ${dis}></td>
+      <td><select id="mode_${k}" aria-label="Что уменьшить при досрочном погашении" ${dis}>${['payment','term'].map(v=>`<option value="${v}" ${(entry?.modes?.[k]||normGoal(S.settings.goal))===v?'selected':''}>${v==='payment'?'Платёж':'Срок'}</option>`).join('')}</select></td>
       ${bv ? `<td><input type="text" inputmode="decimal" id="ei_${k}" value="${eiVal}" placeholder="0" ${dis}></td>
       <td><input type="text" inputmode="decimal" id="ep_${k}" value="${epVal}" placeholder="остальное" ${dis}></td>
-      <td><input type="text" inputmode="decimal" id="sy_${k}" value="${syVal}" placeholder="по банку" ${dis}></td>` : ''}
+      <td><input type="text" inputmode="decimal" id="sy_${k}" value="${syVal}" placeholder="по банку" ${dis}></td>
+      <td><input type="text" inputmode="decimal" id="np_${k}" value="${entry?.nextPay?.[k]?moneyIn(entry.nextPay[k]):''}" placeholder="расчёт" ${dis}></td>` : ''}
       <td>${closed ? '—' : money(r.bal)}</td></tr>`;
   });
   const status = hasEntry(entry)
@@ -822,7 +862,7 @@ function renderPay() {
     ${status}
     <div class="table-scroll"><table>
       <thead>
-        <tr><th>Кредит</th><th>По графику</th><th>Досрочно, ₽</th>${bv ? '<th>в проценты, ₽</th><th>в долг, ₽</th><th>Остаток по банку, ₽</th>' : ''}<th>Остаток</th></tr>
+        <tr><th>Кредит</th><th>По графику</th><th>Досрочно, ₽</th><th>Уменьшить</th>${bv ? '<th>в проценты, ₽</th><th>в долг, ₽</th><th>Остаток по банку, ₽</th><th>Следующий платёж банка, ₽</th>' : ''}<th>Остаток</th></tr>
       </thead>
       <tbody>${rows}</tbody></table></div>
     <div class="kv" id="paySumLine" style="margin-top:10px"><span>Итого досрочно в этом месяце</span><b id="paySumVal">—</b></div>
@@ -836,7 +876,7 @@ function renderPay() {
       <button class="btn primary" id="btnSave">Сохранить месяц</button>
       <button class="btn danger" id="btnClear">Очистить месяц</button>
     </div>
-    <div class="note">Платёж по графику считается сам по дням.${bv ? ` Если досрочный взнос был не ${PAYDAY}-го и банк взял часть в проценты, впишите разбивку или точный остаток по банку.` : ' Если досрочка была в другой день и нужно сверить копейки с выпиской — включите «Сверка с выпиской банка».'}</div>
+    <div class="note">Платёж по графику считается сам по дням.${bv ? ` Если досрочный взнос был не ${PAYDAY}-го и банк взял часть в проценты, впишите разбивку или точный остаток по банку. Новый платёж из выписки действует со следующего месяца. Без него размер платежа после досрочки оценивается по расчётному сроку.` : ' Если досрочка была в другой день и нужно сверить копейки с выпиской — включите «Сверка с выпиской банка».'}</div>
   </section>
   <section class="card">
     <h2>История платежей</h2>
@@ -844,19 +884,39 @@ function renderPay() {
   </section>`;
 }
 function readMonthForm() {
-  const extra = {}, sync = {}, xsplit = {};
+  const extra = {}, sync = {}, xsplit = {}, modes={}, nextPay={};
+  const old=S.log[keyOf(ui.month)];
+  const current=simulate(S,false,true).months[ui.month];
   DISPLAY.forEach(k => {
     const e = $('#ex_' + k); if (!e || e.disabled) return;
     const s = $('#sy_' + k), xi = $('#ei_' + k), xp = $('#ep_' + k);
     const ev = parseNum(e.value), sv = s ? parseNum(s.value) : null, xiv = xi ? parseNum(xi.value) : null, xpv = xp ? parseNum(xp.value) : null;
+    const np=$('#np_'+k);
+    const fail=reason=>{throw new Error(S.loans[k].name+' — '+reason);};
+    for(const input of [e,s,xi,xp,np]) if(input && input.value.trim()){
+      const n=parseNum(input.value);
+      if(n===null||n<0||n>Number.MAX_SAFE_INTEGER/100||Math.abs(n-r2(n))>1e-8)fail('введите сумму с точностью до копейки');
+    }
+    if(np?.value.trim()){
+      if(!(parseNum(np.value)>0))fail('следующий платёж должен быть больше нуля');
+      nextPay[k]=r2(parseNum(np.value));
+    }
+    if (ev!==null && ((xiv||0)+(xpv||0)>ev+0.004 || (xiv!==null && xpv!==null && Math.abs(xiv+xpv-ev)>0.004)))
+      fail('разбивка не совпадает с досрочным взносом');
     if (ev && ev > 0) extra[k] = ev;
     if (sv !== null && sv >= 0) sync[k] = sv;
     if ((xiv !== null && xiv >= 0) || (xpv !== null && xpv >= 0)) {
       xsplit[k] = {}; if (xiv !== null && xiv >= 0) xsplit[k].int = xiv; if (xpv !== null && xpv >= 0) xsplit[k].princ = xpv;
       if (!extra[k]) extra[k] = (xiv || 0) + (xpv || 0);
     }
+    if(extra[k]>0){
+      const principal=xpv??r2(extra[k]-(xiv||0));
+      if(principal>(current?.loans[k]?.afterPay??0)+0.004)
+        fail('взнос превышает долг. Уточните сумму и разбивку по выписке');
+      modes[k]=$('#mode_'+k)?.value||old?.modes?.[k]||normGoal(S.settings.goal);
+    }
   });
-  return { extra, sync, xsplit, done: true };
+  return { extra, sync, xsplit, modes, nextPay, ...(old?.split?{split:old.split}:{}), done: true };
 }
 
 // ---------- план: подбор стратегии ----------
@@ -962,40 +1022,53 @@ function extraAdvice(P, m, amount, modeOverride) {
   return best;
 }
 
-// Bound work per mode to one limit check and at most 13 bisection steps on a 500 ₽ grid.
+// Сравниваем режимы и очереди по доплате сверх текущих расходов.
 const DAYX_LIMIT = 2400000, DAYX_STEP = 500;
 let dayXCache = {};
 function solveDayXGoal(targetMins, mNow, dayXM) {
   if (!Number.isInteger(dayXM) || dayXM<=mNow || dayXM>=600) return {reachable:false,limit:DAYX_LIMIT};
   const key = JSON.stringify([S, targetMins, mNow, dayXM]);
   if (dayXCache.key === key) return dayXCache.val;
-  const eligible = [], budgets = [0, DAYX_LIMIT / DAYX_STEP];
-  for (const mode of ['payment', 'term']) {
-    const order = bestOrder(mode), trial = clone(S);
-    trial.settings.bonus = 0;
-    const run = units => {
-      trial.settings.budget = units * DAYX_STEP;
-      const sim = simulate(trial, false, false, {order, prepayMode:mode, planStart:mNow, planEnd:dayXM});
-      const next = sim.months[dayXM];
-      const closed = debtClosedBefore(sim,dayXM);
-      return {sim, mins:next ? next.mins : closed ? 0 : Infinity};
-    };
-    const meets = row => Number.isFinite(row.mins) && Math.round(row.mins * 100) <= Math.round(targetMins * 100);
-    let [lo, hi] = budgets, result = run(0);
-    if (!meets(result)) {
-      if (!meets(run(hi))) continue;
-      while (hi-lo > 1) {
+  const fact=simulate(S,false,true);
+  const now=fact.months[mNow];
+  const ownNow=now?Math.max(0,r2(now.mins-now.comp)):0;
+  const ids=DISPLAY.filter(k=>S.loans[k].bal0>0.004);
+  const trial=clone(S);
+  trial.settings.bonus=0;
+  const eligible=[];
+  for(const mode of ['payment','term']){
+    const orders=ids.length<=4 ? permutations(ids) : [bestOrder(mode),baseOrder(S),
+      ids.slice().sort((a,b)=>S.loans[b].pay/S.loans[b].bal0-S.loans[a].pay/S.loans[a].bal0),
+      ids.slice().sort((a,b)=>S.loans[a].bal0-S.loans[b].bal0)];
+    let winner=null;
+    for(const order of orders){
+      const run=(units,full=false)=>simulate(trial,false,false,{
+        order,prepayMode:mode,planStart:mNow,planEnd:dayXM,
+        ownMonthly:r2(ownNow+units*DAYX_STEP),stopAfter:full?undefined:dayXM
+      });
+      const meets=sim=>{
+        const mins=knownMins(sim,dayXM);
+        return mins!==null && mins<=targetMins+0.004 &&
+          !sim.months.some(r=>r.m>=mNow && r.m<dayXM && r.shortfall>0.004);
+      };
+      let lo=-1,hi=winner?winner.units:DAYX_LIMIT/DAYX_STEP;
+      if(!meets(run(hi)))continue;
+      while(hi-lo>1){
         const mid=Math.floor((hi+lo)/2);
-        if (meets(run(mid))) hi=mid; else lo=mid;
+        if(meets(run(mid)))hi=mid;else lo=mid;
       }
-      result=run(hi);
-    } else hi=0;
-    if (!meets(result)) continue;
-    const totalExtra = result.sim.months.slice(mNow, dayXM).reduce((s,r)=>s+Object.values(r.loans).reduce((q,l)=>q+(l.extra||0),0),0);
-    eligible.push({mode, budget:hi*DAYX_STEP,totalExtra:r2(totalExtra),minsAfter:result.mins,sim:result.sim,
-      closedByDayX:Object.keys(S.loans).filter(k=>result.sim.ends[k]!=null && result.sim.ends[k]<dayXM)});
+      const sim=run(hi,true);
+      if(!meets(sim))continue;
+      const net=sim.completed?r2(sim.tot.int-sim.tot.comp):Infinity;
+      if(!winner||hi<winner.units||net<winner.net){
+        const totalExtra=r2(sim.months.slice(mNow,dayXM).reduce((sum,r)=>sum+Object.values(r.loans).reduce((v,l)=>v+l.extra,0),0));
+        winner={mode,order,units:hi,net,budget:hi*DAYX_STEP,sim,totalExtra,minsAfter:knownMins(sim,dayXM),
+          closedByDayX:ids.filter(k=>sim.ends[k]!=null&&sim.ends[k]<dayXM)};
+      }
+    }
+    if(winner)eligible.push(winner);
   }
-  eligible.sort((a,b)=>a.budget-b.budget);
+  eligible.sort((a,b)=>a.budget-b.budget||a.net-b.net);
   const val = eligible.length ? {...eligible[0],reachable:true,altBudget:eligible[1]?.budget??null,altMode:eligible[1]?.mode??null} : {reachable:false,limit:DAYX_LIMIT};
   dayXCache={key,val}; return val;
 }
@@ -1010,16 +1083,17 @@ function dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, curMins) {
   }
   const sol = solveDayXGoal(target, mNow, dayXM);
   if (!sol.reachable) return '<div class="alert" role="status"><b>Цель не достигнута в пределах расчёта.</b> Проверены оба режима с доплатой до ' + money(sol.limit) + '/мес. Попробуйте другую цель. Настройки и платежи не изменены.</div>';
-  const totalOwnMonthly = Math.max(ownNow, r2(sol.budget + baseMins(S) - compRef(S)));
-  const topUpNow = Math.max(0, r2(totalOwnMonthly - ownNow));
-  const totalOwnTopUp = r2(topUpNow * monthsLeft);
-  const altOwnMonthly = Math.max(ownNow, r2(sol.altBudget + baseMins(S) - compRef(S)));
-  const altTopUpNow = Math.max(0, r2(altOwnMonthly - ownNow));
+  const topUpNow=sol.budget, totalOwnMonthly=r2(ownNow+topUpNow);
+  const totalOwnTopUp=r2(topUpNow*monthsLeft);
+  const altTopUpNow=sol.altBudget;
+  const priority=orderFor(S,sol.order,facts.months[mNow]?.comp>0.004)
+    .filter(k=>sol.sim.ends[k]==null||sol.sim.ends[k]>=mNow).map(k=>esc(S.loans[k].name)).join(' → ');
   const modeName = sol.mode === 'payment' ? '«Уменьшение платежа»' : '«Уменьшение срока»';
   const closedTxt = sol.closedByDayX.length ? ` · закроется: <b>${sol.closedByDayX.map(k => esc(S.loans[k].name)).join(', ')}</b>` : '';
   return `<div class="strat-do" style="margin-top:10px">
       <div style="font-size:15.5px">Нужно докидывать: <b class="pos">+${money(topUpNow)}/мес</b> сверх текущих ${money(ownNow)}</div>
       <div class="note" style="margin:3px 0 0">Всего из своих до Дня Х: <b>${money(totalOwnMonthly)}/мес</b> (${monthsLeft} мес. = <b>${money(totalOwnTopUp)}</b> сверху; с учётом снижения платежей в долг уйдёт <b>${money(sol.totalExtra)}</b>).</div>
+      <div class="note">Очередь для этой цели с учётом текущей компенсации — ${priority}. Без премий, шаг ${money(DAYX_STEP)}. ${DISPLAY.length>4?'Проверены несколько вариантов очереди.':''}</div>
       <div class="note" style="margin:4px 0 0">В банке выбирать: <b>${modeName}</b>${altTopUpNow > topUpNow + 1000 ? ' (дешевле на ' + money(altTopUpNow - topUpNow) + '/мес, чем другой режим)' : ''}.</div>
     </div>
     <div class="kv" style="margin-top:6px"><span>Платежи после Дня Х (${label(dayXM)})</span><b class="pos">${money(sol.minsAfter)}/мес <span class="note" style="margin:0">(вместо ${money(baseMinsX)})</span></b></div>
@@ -1036,17 +1110,19 @@ function renderPlan() {
   const facts = simulate(S, false, true, { prepayMode: mode }), mf = metr(facts), lf = facts.lastLogged;
   const preview = ui.dayXPreview && ui.dayXPreview.source === JSON.stringify(S) ? ui.dayXPreview : null;
   if (!preview) ui.dayXPreview = null;
-  const useForecast = Boolean(preview || (ui.showForecast && S.settings.budget > 0.5));
+  const useForecast = Boolean(preview || ui.showForecast);
   const activeSim = preview ? preview.sim : useForecast ? P.sim : facts;
   const activeM = preview ? metr(preview.sim) : useForecast ? P.m : mf;
   const curB = balancesAt(S, facts, lf);
   const sumNow = DISPLAY.reduce((q, k) => q + curB[k], 0), mNow = nextPaymentM(), rFact = facts.months[mNow];
   const curMins = rFact ? rFact.mins : 0;
-  const flash = ui.flash ? `<div class="alert">${ui.flash}</div>` : ''; ui.flash = '';
+  const missing=facts.months.filter(r=>r.m<lf&&!r.fact);
+  const notices=(missing.length?'<div class="alert">Без отметки за '+missing.map(r=>label(r.m)).join(', ')+'. Учтены расчётные платежи по графику.</div>':'')
+    +(facts.tot.adjustment?'<div class="alert">Корректировка остатка по выписке '+moneyIn(facts.tot.adjustment)+' ₽. Проверьте суммы и режимы прошлых досрочек.</div>':'');
+  const flash = notices + (ui.flash ? `<div class="alert">${ui.flash}</div>` : ''); ui.flash = '';
   const cutMonths = none.completed && activeSim.completed ? Math.max(0,mn.end-activeM.end) : 0;
   const saveMoney = none.completed && activeSim.completed ? Math.max(0,mn.net-activeM.net) : 0;
-  const princ = Object.values(S.loans).reduce((q, l) => q + (Number(l.bal0) || 0), 0);
-  const tCols = [activeSim.tot, none.tot].map(t => ({ all: princ + t.int, int: t.int, own: princ + t.int - t.comp, comp: t.comp }));
+  const tCols = [activeSim.tot, none.tot].map(t => ({ all: t.paid, int:t.int, own:r2(t.paid-t.comp), comp:t.comp }));
   const showComp = tCols[0].comp > 0.5 || tCols[1].comp > 0.5;
   const hero = `<div class="hero"><div class="grid">
     <div><div class="k">Долг сейчас</div><div class="v">${mln(sumNow)}</div></div>
@@ -1055,14 +1131,15 @@ function renderPlan() {
     <div><div class="k">${useForecast ? 'Сократите срок' : 'Уже отвоевали'}</div><div class="v good">${cutMonths > 0 ? '−' + monthsText(cutMonths) : '0 мес.'}</div><div class="k">${saveMoney > 500 ? 'и на ' + mln(saveMoney) + ' меньше банку' : 'внесите досрочный платёж'}</div></div>
 
   </div></div>`;
-  const totals = `<section class="card c-tot"><details class="more" id="dTot" ${ui.det.dTot ? 'open' : ''}><summary>Сколько выплатите за весь срок (${money(showComp ? tCols[0].own : tCols[0].all)})</summary><div class="in">
+  const totals = !activeSim.completed || !none.completed ? '<div class="alert">За 600 месяцев долг не закрыт. Итоги за весь срок недоступны.</div>' : `<section class="card c-tot"><details class="more" id="dTot" ${ui.det.dTot ? 'open' : ''}><summary>Сколько выплатите за весь срок (${money(showComp ? tCols[0].own : tCols[0].all)})</summary><div class="in">
     <div class="table-scroll"><table><thead><tr><th></th><th>${useForecast ? 'По прогнозу' : 'С вашими взносами'}</th><th>Без досрочных</th></tr></thead><tbody>
       <tr><td>Всего с процентами</td>${tCols.map(c => '<td><b>' + money(c.all) + '</b></td>').join('')}</tr>
       <tr><td>из них проценты</td>${tCols.map(c => '<td>' + money(c.int) + '</td>').join('')}</tr>
       ${showComp ? '<tr><td>Возместит работодатель</td>' + tCols.map(c => '<td>−' + money(c.comp) + '</td>').join('') + '</tr><tr class="total"><td>Из своих денег</td>' + tCols.map(c => '<td>' + money(c.own) + '</td>').join('') + '</tr>' : ''}
     </tbody></table></div>
-    <div class="note">Считается с ${baseLabel()}: долг на тот момент плюс все проценты. Уже внесённые платежи входят в сумму.</div></div></details></section>`;
-  if (!rFact || sumNow < 0.5 && lf >= 0) return flash + hero + totals + `<section class="card"><div class="alert ok" style="margin:0"><b>Все кредиты закрыты.</b> Новые можно добавить во вкладке «Кредиты».</div></section>`;
+    <div class="note">Считается с ${baseLabel()}: сумма регулярных и досрочных платежей. ${activeSim.tot.adjustment?'Сверка с банком изменила остаток на '+moneyIn(activeSim.tot.adjustment)+' ₽. Эта поправка не считается платежом.':''}</div></div></details></section>`;
+  if (!rFact && !facts.completed) return flash+hero+totals;
+  if (!rFact) return flash + hero + totals + `<section class="card"><div class="alert ok" style="margin:0"><b>Все кредиты закрыты.</b> Новые можно добавить во вкладке «Кредиты».</div></section>`;
 
   const goalSeg = `<div class="goalseg" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
     <button data-goal="payment" aria-pressed="${mode === 'payment'}"><b>Уменьшать платёж</b><small>Снижает нагрузку сразу</small></button>
@@ -1107,11 +1184,11 @@ function renderPlan() {
   }
 
   const compActiveNow = Boolean(S.settings.compOn && S.settings.compEnd && rFact && rFact.comp > 0.005);
-  const stratOrder = orderFor(S, P.order, compActiveNow).filter(k => curB[k] > 0.5);
+  const stratOrder = orderFor(S, preview?.order||P.order, compActiveNow).filter(k => curB[k] > 0.5);
   const stratItems = stratOrder.map((k, idx) => {
     const L = S.loans[k];
     const curP = rFact && rFact.loans[k] ? rFact.loans[k].pay : L.pay;
-    const isComp = Boolean(L.comp && S.settings.compOn && compEndDD);
+    const isComp = Boolean(L.comp && compActiveNow);
     const tag = idx === 0 ? 'Гасить первым' : isComp ? `После Дня Х (компенсация до ${compEndDD})` : `${idx + 1}-й в очереди`;
     return `<div class="strat-item${idx === 0 ? ' first' : ''}">
       <div class="strat-num">${idx + 1}</div>
@@ -1122,7 +1199,7 @@ function renderPlan() {
     </div>`;
   }).join('');
   const stratCard = stratOrder.length ? `<section class="card c-strat">
-    <h2>Стратегия погашения</h2>
+    <h2>${preview?'Очередь к Дню Х':'Стратегия погашения'}</h2>
     <div class="note" style="margin-top:0">${S.settings.compOn && compEndDD
       ? 'Куда направлять свободные деньги по умолчанию (с учётом Дня Х ' + compEndDD + '). Для крупной разовой суммы советник выше может предложить кредит, который быстрее снизит платежи к Дню Х.'
       : 'Порядок закрытия кредитов: все досрочные направляем на №1, пока не закроется, затем переходим к №2.'}</div>
@@ -1140,11 +1217,11 @@ function renderPlan() {
           <span class="note" style="margin:0">Показывать прогноз на графике</span>
           <button type="button" class="pill-toggle" id="btnToggleForecast" aria-pressed="${ui.showForecast}">${ui.showForecast ? 'Включён' : 'Выключен'}</button>
         </div>
-        <label class="f" style="margin-bottom:4px">Если вносить сверх графика каждый месяц, ₽
+        <label class="f" style="margin-bottom:4px">Сверх начальных платежей в месяц, ₽
           <input type="text" inputmode="decimal" data-s="budget" id="budgetInp" value="${moneyIn(S.settings.budget)}">
         </label>
         <input type="range" class="range" id="budgetR" min="0" max="${budMax}" step="5000" value="${Math.min(budMax, Math.round(S.settings.budget || 0))}" style="--fill:${budPct}%" aria-label="Прогноз досрочки в месяц">
-        <div class="note" style="margin-top:8px">При <b>${money(S.settings.budget)}/мес</b> закроетесь в <b>${P.sim.completed ? label(P.m.end) : 'срок превышает горизонт расчёта'}</b>${P.sim.completed && none.completed && cutPlan > 0 ? ' (быстрее на <b>' + monthsText(cutPlan) + '</b>)' : ''}. Прогноз не добавляется к вашим фактическим взносам.</div>
+        <div class="note" style="margin-top:8px">При <b>${money(S.settings.budget)}/мес</b> закроетесь в <b>${P.sim.completed ? label(P.m.end) : 'срок превышает горизонт расчёта'}</b>${P.sim.completed && none.completed && cutPlan > 0 ? ' (быстрее на <b>' + monthsText(cutPlan) + '</b>)' : ''}. Высвободившиеся деньги идут в досрочку. Из своих заложено ${money(budgetFor(S,0))}/мес, компенсация и премии добавляются отдельно.</div>
       </div>
     </details>
   </section>`;
@@ -1291,7 +1368,7 @@ function renderSlice() {
   let after = '';
   if (next) {
     const pays = ids.filter(k => next.loans[k].pay > 0);
-    const compN = next.comp, budget = budgetFor(S, compN), reserve = budget - next.mins;
+    const compN = next.comp, budget = r2(budgetFor(S, compN)+next.bonus), reserve = r2(budget - next.mins);
     const lines = pays.map(k => `<tr><td>${esc(S.loans[k].name)}</td><td>${money(next.loans[k].pay)}</td><td>${money(next.loans[k].int)}</td></tr>`).join('');
     const mortInt = DISPLAY.reduce((q, k) => q + (S.loans[k].comp ? next.loans[k].int : 0), 0);
     after = `<section class="card"><h2>Месяц сразу после ${dd} (${labelFull(next.m)})</h2>
@@ -1299,10 +1376,11 @@ function renderSlice() {
         <tr class="total"><td>Всего платежей</td><td>${money(next.mins)}</td><td></td></tr></tbody></table></div>
       <div class="kv" style="margin-top:10px"><span>Бюджет на кредиты</span><b>${money(budget)}</b></div>
       <div class="kv"><span>${reserve >= 0 ? 'Запас сверх платежей' : 'Не хватает'}</span><b class="${reserve >= 0 ? 'pos' : 'neg'}">${money(Math.abs(reserve))}</b></div>
-      ${mortInt > 0 ? `<div class="kv"><span>Проценты по кредитам с компенсацией в этом месяце${compN > 0 ? ' (возмещает работодатель)' : ' (платите сами)'}</span><span>${money(mortInt)}</span></div>` : ''}
+      ${mortInt > 0 ? `<div class="kv"><span>Проценты по отмеченным кредитам за месяц</span><span>${money(mortInt)}</span></div>` : ''}
     </section>`;
-  } else after = `<section class="card"><div class="alert ok">К этой дате все кредиты закрыты.</div></section>`;
-  const compGot = c.sim.months.filter(r => r.date <= ms && r.m > 0).reduce((s, r) => s + r.comp, 0);
+  } else after = c.sim.completed ? '<section class="card"><div class="alert ok">К этой дате все кредиты закрыты.</div></section>' : '<div class="alert">За горизонтом расчёта. Закрытие долга не подтверждено.</div>';
+  const compGot = c.sim.months.filter(r => r.date <= ms && (r.m > 0 || S.settings.includeFirst)).reduce((s, r) => s + r.comp, 0)
+    + (dt(c.sim.months.length)<=ms ? c.sim.finalComp : 0);
   const compLeft = Math.max(0, S.settings.compLimit - compGot);
   const ends = ids.map(k => `<tr><td>${esc(S.loans[k].name)}</td><td>${c.sim.ends[k] !== undefined ? label(c.sim.ends[k]) : '—'}</td><td>${c.base.ends[k] !== undefined ? label(c.base.ends[k]) : '—'}</td></tr>`).join('');
   const compChip = S.settings.compOn && S.settings.compEnd
@@ -1327,7 +1405,7 @@ function renderSlice() {
     ${forecastAlert}
     <div class="note" style="margin:0 0 8px">Последний платёж до этой даты: ${m >= 0 ? labelFull(m) : 'ещё не было'} (остаток после платежа и досрочных).</div>
     <div class="table-scroll"><table><thead><tr><th>Кредит</th><th>${usePlan ? 'Остаток по плану' : 'Остаток по факту'}</th><th>Без досрочных</th><th>Разница</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="note">Компенсация работодателя к этой дате получена: ${money(compGot)}, остаток лимита: ${money(compLeft)}${S.settings.compOn ? '' : ' (компенсация выключена в настройках)'}.</div>
+    <div class="note">Компенсация в рамках лимита к этой дате: ${money(compGot)}, остаток лимита: ${money(compLeft)}${S.settings.compOn ? '' : ' (компенсация выключена в настройках)'}.</div>
   </section>
   ${after}
   <section class="card"><h2>Когда закроются кредиты</h2>
@@ -1356,7 +1434,7 @@ function renderSet() {
       </div>
     </div>`;
   }).join('');
-  const minsNow = DISPLAY.reduce((q, k) => q + (S.loans[k].bal0 > 0.5 ? S.loans[k].pay : 0), 0);
+  const minsNow = DISPLAY.reduce((q, k) => q + (startM(S.loans[k])===0 && S.loans[k].bal0 > 0.004 ? S.loans[k].pay : 0), 0);
   const monthSel = MONTHS_FULL.map((n, i) => `<option value="${i + 1}" ${st.bonusMonth === i + 1 ? 'selected' : ''}>${n}</option>`).join('');
   return `
   <section class="card">
@@ -1377,6 +1455,7 @@ function renderSet() {
       <label class="f">Остаток лимита, ₽<input type="text" inputmode="decimal" data-s="compLimit" value="${moneyIn(st.compLimit)}"></label>
       <label class="f">Ближайшая компенсация, ₽<input type="text" inputmode="decimal" data-s="compFirst" value="${moneyIn(st.compFirst)}"></label>
     </div>
+    <label class="f">Ближайшая компенсация<select data-s="includeFirst"><option value="0" ${!st.includeFirst?'selected':''}>За предыдущий период, уже вычтена из лимита</option><option value="1" ${st.includeFirst?'selected':''}>Входит в остаток лимита и итоги</option></select></label>
     <div class="note">Возмещаются проценты по отмеченным кредитам до Дня Х или лимита. Трекер проверяет, чтобы после Дня Х хватало денег на платежи.</div>` : '<div class="note">Включите, если работодатель возмещает проценты по ипотеке или кредиту до определённой даты.</div>'}
   </section>
   <section class="card">
@@ -1472,7 +1551,11 @@ function labelTables(root) {
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) { ui.tab = b.dataset.tab; render(); } });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, label.btn'); if (!t) return;
-  if (t.id === 'btnSave') { S.log[keyOf(ui.month)] = readMonthForm(); save(); render(); return; }
+  if (t.id === 'btnSave') {
+    try {const next=clone(S);next.log[keyOf(ui.month)]=readMonthForm();commitSnapshot(next,'Сохранение месяца');}
+    catch(err){alert(err.message);}
+    return;
+  }
   if (t.id === 'btnRetrySave') { save(); return; }
   if (t.id === 'btnClear') {
     const key=keyOf(ui.month);
@@ -1518,7 +1601,7 @@ document.addEventListener('click', (e) => {
     const target = ui.dayXTarget ?? Math.round(Math.max(0, fact.months[from].mins-fact.months[from].comp));
     const result = solveDayXGoal(target,from,until);
     if (!result.reachable) return;
-    ui.dayXPreview = {source:JSON.stringify(S),target,sim:result.sim,budget:result.budget};
+    ui.dayXPreview = {source:JSON.stringify(S),target,order:result.order,sim:result.sim,budget:result.budget};
     render(); $('#debtChart')?.focus(); return;
   }
   if (t.id === 'btnEndPreview') { ui.dayXPreview=null;render();$('#dayXTargetInp')?.focus();return; }
@@ -1553,6 +1636,7 @@ document.addEventListener('click', (e) => {
       DISPLAY.forEach(k => { const v = r.loans[k].extra; if (v > 0.5) e.extra[k] = Math.round(v * 100) / 100; });
       if (t.dataset.add) t.dataset.add.split(';').filter(Boolean).forEach(pr => { const [k, v] = pr.split(':'); e.extra[k] = Math.round(((e.extra[k] || 0) + Number(v)) * 100) / 100; });
     }
+    e.modes=Object.fromEntries(Object.keys(e.extra).map(k=>[k,normGoal(S.settings.goal)]));
     S.log[keyOf(m)] = e; ui.extra = 0; save();
     const tot = Object.values(e.extra).reduce((q, v) => q + v, 0);
     ui.flash = `Отмечено: ${labelFull(m)}${tot > 0.5 ? ', досрочно ' + money(tot) : ''}. Точный остаток из банка можно вписать во вкладке «Внести платёж».`;
@@ -1573,7 +1657,7 @@ document.addEventListener('click', (e) => {
     const id = t.dataset.id;
     if (!confirm('Удалить кредит «' + S.loans[id].name + '»? Его отметки в истории тоже удалятся.')) return;
     delete S.loans[id];
-    Object.keys(S.log).forEach(k => { const e = S.log[k]; ['extra', 'sync', 'split', 'xsplit'].forEach(f => { if (e && e[f]) delete e[f][id]; }); });
+    Object.keys(S.log).forEach(k => { const e = S.log[k]; ['extra', 'sync', 'split', 'xsplit', 'modes', 'nextPay'].forEach(f => { if (e && e[f]) delete e[f][id]; }); });
     syncIds(S); save(); render(); return;
   }
   if (t.dataset.act === 'del') { const mm = Number(t.dataset.m); if (!confirm('Удалить отметку за ' + labelFull(mm) + '?')) return; delete S.log[keyOf(mm)]; save(); render(); return; }
@@ -1635,7 +1719,8 @@ document.addEventListener('change', (e) => {
   }
   if (t.dataset.s) {
     const f = t.dataset.s;
-    if (f === 'compOn') S.settings.compOn = t.value === '1';
+    if (f === 'includeFirst') S.settings.includeFirst = t.value === '1';
+    else if (f === 'compOn') S.settings.compOn = t.value === '1';
     else if (f === 'compEnd') { if (t.value) S.settings.compEnd = t.value; }
     else if (f === 'bonusMonth') S.settings.bonusMonth = Number(t.value);
     else if (f === 'goal') S.settings.goal = t.value === 'term' ? 'term' : 'payment';
