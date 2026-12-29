@@ -9,7 +9,7 @@
   --surface: #FFFFFF;
   --field: #F7F9F4;
   --ink: #182B29;
-  --muted: #73807A;
+  --muted: #59665F;
   --line: #E4E9E1;
   --line-strong: #CDD6C8;
   --brand: #2F5E3F;
@@ -20,7 +20,7 @@
   --pos-line: #A6C38F;
   --neg: #A8664F;
   --sky: #B7C6B2;
-  --c-old: #D2DACB;
+  --c-old: #667A70;
   --c-int: #C99A7E;
   --c-new: #4E7D3A;
   --c-area: rgba(110, 160, 80, 0.16);
@@ -41,8 +41,8 @@
   --ico-ink: #6B805C;
   --ico-on-bg: #DAE9C8;
   --ico-on-ink: #456333;
-  --soft-ink: #6B7D69;
-  --accent-text: #73876A;
+  --soft-ink: #596A58;
+  --accent-text: #526747;
   --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -50,7 +50,7 @@
     --bg: #0F1715; --surface: #16211E; --field: #121B19; --ink: #E4ECE5; --muted: #93A39A;
     --line: #24322E; --line-strong: #34453F; --brand: #A9D39A; --brand-ink: #10201A; --brand-soft: rgba(169, 211, 154, 0.12);
     --pos: #BFE38E; --pos-soft: rgba(212, 247, 124, 0.08); --pos-line: #5E7F4B; --neg: #D9A08A;
-    --sky: #5A7264; --c-old: #3B4B45; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
+    --sky: #5A7264; --c-old: #96AA9D; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
     --extra-bg: #17241C; --extra-line: #2C3D2F; --warn: #E8C27A; --warn-bg: #33291A;
     --hero-bg: #1C302C; --seg-bg: #1D2A26; --quick-line: #34453F; --quick-ink: #B5CCA5; --ico-bg: #1D2A26; --ico-ink: #A9C29A; --ico-on-bg: #2F4630; --ico-on-ink: #D4F77C; --soft-ink: #8FA28C; --accent-text: #9DB491; color-scheme: dark;
   }
@@ -59,7 +59,7 @@
   --bg: #0F1715; --surface: #16211E; --field: #121B19; --ink: #E4ECE5; --muted: #93A39A;
   --line: #24322E; --line-strong: #34453F; --brand: #A9D39A; --brand-ink: #10201A; --brand-soft: rgba(169, 211, 154, 0.12);
   --pos: #BFE38E; --pos-soft: rgba(212, 247, 124, 0.08); --pos-line: #5E7F4B; --neg: #D9A08A;
-  --sky: #5A7264; --c-old: #3B4B45; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
+  --sky: #5A7264; --c-old: #96AA9D; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
   --extra-bg: #17241C; --extra-line: #2C3D2F; --warn: #E8C27A; --warn-bg: #33291A;
   --hero-bg: #1C302C; --seg-bg: #1D2A26; --quick-line: #34453F; --quick-ink: #B5CCA5; --ico-bg: #1D2A26; --ico-ink: #A9C29A; --ico-on-bg: #2F4630; --ico-on-ink: #D4F77C; --soft-ink: #8FA28C; --accent-text: #9DB491; color-scheme: dark;
 }
@@ -389,6 +389,16 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 .base-mini b { color: var(--ink); font-size: 16px; font-weight: 650; }
 .seg button, .kinds button { min-width: 0; }
 @media (max-width: 400px) { .seg button, .kinds button, #ptype button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }
+[hidden]{display:none!important}
+:where(button,.btn,input,select,summary):focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+button,.btn,input:not([type=hidden]),select,summary{min-height:44px;min-width:44px;box-sizing:border-box}
+input[type=range]{min-height:44px;background-size:100% 5px;background-repeat:no-repeat;background-position:center}
+button{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+html[data-embedded] .top,html[data-embedded] .hello,html[data-embedded] .mbar{display:none!important}
+html[data-embedded] body{padding-bottom:0}html[data-embedded] .wrap{padding-top:0;padding-bottom:12px}
+html[data-embedded] .wrap .grid{margin-top:0}
+
 </style>
 
 <main class="wrap">
@@ -756,6 +766,14 @@ function summarize(rows, start) {
 
 const $ = (s) => document.querySelector(s);
 // Тема: по умолчанию светлая, выбор запоминается на этом устройстве.
+const embedded=(parent!==window && new URLSearchParams(location.search).get('embed')==='1');
+const parentOrigin=location.origin==='null'?'*':location.origin;
+if(embedded) {
+  document.documentElement.setAttribute('data-embedded','true');
+  const wrap=document.querySelector('main.wrap');
+  const sendHeight=()=>parent.postMessage({type:'calc-height',value:Math.ceil(wrap.getBoundingClientRect().bottom+scrollY+12)},parentOrigin);
+  new ResizeObserver(sendHeight).observe(wrap);window.addEventListener('load',sendHeight);
+}
 const THEME_KEY = 'prepay-calc-theme';
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
@@ -767,11 +785,12 @@ try { theme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } c
 applyTheme(theme);
 $('#themeBtn').addEventListener('click', () => {
   theme = theme === 'dark' ? 'light' : 'dark';
+  if(embedded) { parent.postMessage({type:'theme-request',value:theme},parentOrigin);return; }
   applyTheme(theme);
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
 });
 window.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'theme' && (e.data.value === 'dark' || e.data.value === 'light')) {
+  if (embedded && e.source===parent && e.origin===location.origin && e.data && e.data.type === 'theme' && (e.data.value === 'dark' || e.data.value === 'light')) {
     theme = e.data.value;
     applyTheme(theme);
   }

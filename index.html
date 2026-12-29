@@ -10,7 +10,7 @@
   --surface: #FFFFFF;
   --field: #F7F9F4;
   --ink: #182B29;
-  --muted: #73807A;
+  --muted: #59665F;
   --line: #E4E9E1;
   --line-strong: #CDD6C8;
   --brand: #2F5E3F;
@@ -21,7 +21,7 @@
   --pos-line: #A6C38F;
   --neg: #A8664F;
   --sky: #B7C6B2;
-  --c-old: #D2DACB;
+  --c-old: #667A70;
   --c-int: #C99A7E;
   --c-new: #4E7D3A;
   --c-area: rgba(110, 160, 80, 0.16);
@@ -42,8 +42,8 @@
   --ico-ink: #6B805C;
   --ico-on-bg: #DAE9C8;
   --ico-on-ink: #456333;
-  --soft-ink: #6B7D69;
-  --accent-text: #73876A;
+  --soft-ink: #596A58;
+  --accent-text: #526747;
   --bad: #9A3B2B; --bad-bg: #FBE9E4;
   --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
@@ -52,7 +52,7 @@
     --bg: #0F1715; --surface: #16211E; --field: #121B19; --ink: #E4ECE5; --muted: #93A39A;
     --line: #24322E; --line-strong: #34453F; --brand: #A9D39A; --brand-ink: #10201A; --brand-soft: rgba(169, 211, 154, 0.12);
     --pos: #BFE38E; --pos-soft: rgba(212, 247, 124, 0.08); --pos-line: #5E7F4B; --neg: #D9A08A; --bad: #F0A898; --bad-bg: #3A1F1A;
-    --sky: #5A7264; --c-old: #3B4B45; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
+    --sky: #5A7264; --c-old: #96AA9D; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
     --extra-bg: #17241C; --extra-line: #2C3D2F; --warn: #E8C27A; --warn-bg: #33291A;
     --hero-bg: #1C302C; --seg-bg: #1D2A26; --quick-line: #34453F; --quick-ink: #B5CCA5; --ico-bg: #1D2A26; --ico-ink: #A9C29A; --ico-on-bg: #2F4630; --ico-on-ink: #D4F77C; --soft-ink: #8FA28C; --accent-text: #9DB491; color-scheme: dark;
   }
@@ -61,7 +61,7 @@
   --bg: #0F1715; --surface: #16211E; --field: #121B19; --ink: #E4ECE5; --muted: #93A39A;
   --line: #24322E; --line-strong: #34453F; --brand: #A9D39A; --brand-ink: #10201A; --brand-soft: rgba(169, 211, 154, 0.12);
   --pos: #BFE38E; --pos-soft: rgba(212, 247, 124, 0.08); --pos-line: #5E7F4B; --neg: #D9A08A; --bad: #F0A898; --bad-bg: #3A1F1A;
-  --sky: #5A7264; --c-old: #3B4B45; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
+  --sky: #5A7264; --c-old: #96AA9D; --c-int: #B98A70; --c-new: #BFE38E; --c-area: rgba(191, 227, 142, 0.12);
   --extra-bg: #17241C; --extra-line: #2C3D2F; --warn: #E8C27A; --warn-bg: #33291A;
   --hero-bg: #1C302C; --seg-bg: #1D2A26; --quick-line: #34453F; --quick-ink: #B5CCA5; --ico-bg: #1D2A26; --ico-ink: #A9C29A; --ico-on-bg: #2F4630; --ico-on-ink: #D4F77C; --soft-ink: #8FA28C; --accent-text: #9DB491; color-scheme: dark;
 }
@@ -82,7 +82,7 @@ button { font:inherit; color:inherit; }
 .badge { font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:var(--brand-soft); color:var(--brand); white-space:nowrap; }
 .badge.warn { background:var(--warn-bg); color:var(--warn); }
 .tabs { display:inline-grid; grid-auto-flow:column; grid-auto-columns:auto; gap:3px; background:var(--seg-bg); border-radius:11px; padding:4px; }
-.tabs button { border:0; background:transparent; color:var(--muted); font-size:14.5px; font-weight:550; min-height:34px; border-radius:8px; padding:6px 14px; cursor:pointer; line-height:1.2; white-space:nowrap; }
+.tabs button { border:0; background:transparent; color:var(--muted); font-size:14.5px; font-weight:550; min-height:44px; border-radius:8px; padding:6px 14px; cursor:pointer; line-height:1.2; white-space:nowrap; }
 .tabs button:hover { color:var(--ink); }
 .tabs button.on { background:var(--surface); color:var(--ink); font-weight:650; box-shadow:0 2px 6px rgba(40,65,30,.08); }
 .plan-grid { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); align-items:start; }
@@ -236,6 +236,22 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
   #calcWrap iframe { height:calc(100vh - 120px); min-height:560px; border-radius:16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+[hidden]{display:none!important}
+:where(button,.btn,input,select,summary):focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+button,.btn,input:not([type=hidden]),select,summary{min-height:44px;min-width:44px;box-sizing:border-box}
+input[type=range]{min-height:44px;background-size:100% 5px;background-repeat:no-repeat;background-position:center}
+button{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.save-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.save-state .badge{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
+.chart-reader{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--ink);margin:12px 0 4px}
+#chartMonth{max-width:7rem}#chartValues{display:block;color:var(--muted)}
+#calcWrap iframe{min-height:120px}.legend i[style*="c-old"]{background:repeating-linear-gradient(90deg,var(--c-old) 0 6px,transparent 6px 10px)!important}
+@media(max-width:959px){.plan-grid .hero{order:0}.plan-grid .c-ctrl{order:1}.plan-grid .c-dayx{order:2}.plan-grid .c-strat{order:3}.plan-grid .c-extra{order:4}.plan-grid .c-route{order:5}.plan-grid .c-month{order:6}.plan-grid .c-tot{order:7}}
+@media(max-width:640px){.save-state #storage.warn{display:inline-block}.save-state #storage{display:inline-block}.top .tabs button,.theme-btn,.btn,.chips button{min-height:44px;min-width:44px}.head-right{flex-wrap:wrap}.hero .v{overflow-wrap:anywhere}}
+
+.top .tabs button,.head-right button,.btn.small,.pill-toggle{min-width:44px;min-height:44px}
+@media(max-width:640px){.top .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.top .tabs button{white-space:normal;overflow-wrap:anywhere}.plan-col,.card,.hero,.chart,.plan-grid,.strat-body,.slice-box{min-width:0}.hero .grid>*,.card .in,.card .row>*,.kv>*,.strat-title,.strat-tag,.strat-sub,.hero .k{min-width:0;overflow-wrap:anywhere}.goalseg{grid-template-columns:repeat(2,minmax(0,1fr))!important}.goalseg button{min-width:0;overflow-wrap:anywhere}.chart svg{max-width:100%;height:auto}.plan-grid button{max-width:100%;white-space:normal}}
 </style>
 </head>
 <body>
@@ -251,7 +267,6 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
       <button data-tab="set">Кредиты</button>
     </nav>
     <div class="head-right">
-      <div id="storage" class="badge">данные сохраняются в браузере</div>
       <button type="button" class="theme-btn" id="btnCalcOpen" data-goto="calc">Новый кредит</button>
       <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false">
         <svg class="i-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
@@ -260,6 +275,7 @@ button.btn.small.danger { color:var(--bad); border-color:var(--line-strong); }
       </button>
     </div>
   </header>
+  <div class="save-state"><span id="storage" class="badge" role="status" aria-live="polite">Хранилище</span> <button class="btn small" type="button" id="btnRetrySave" hidden>Повторить сохранение</button></div>
   <main id="view"></main>
   <div id="calcWrap" hidden>
     <div class="calc-bar">
@@ -348,7 +364,8 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
       : 600;
   });
   const recalcPay = (k, m) => {
-    if (prepayMode !== 'payment' || bal[k] <= 0.004) return;
+    const appliedMode = opt.planStart != null && (m < opt.planStart || hasEntry(S.log[keyOf(m)])) ? normGoal(S.settings.goal) : prepayMode;
+    if (appliedMode !== 'payment' || bal[k] <= 0.004) return;
     const L = S.loans[k], left = Math.max(1, remM[k] - (m - startM(L) + 1));
     const r = (Number(L.rate) || 0) / 1200;
     curPay[k] = r2(r === 0 ? bal[k] / left : bal[k] * r / (1 - Math.pow(1 + r, -left)));
@@ -418,7 +435,7 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
         if (entry && entry.sync) ids.forEach(k => {
           if (typeof entry.sync[k] === 'number' && isFinite(entry.sync[k])) { bal[k] = r2(Math.max(0, entry.sync[k])); carry[k] = 0; if ((rec.loans[k].extraPrinc || 0) > 0.004) recalcPay(k, m); }
         });
-      } else if (!noPlan) {
+      } else if (!noPlan && (opt.planStart == null || m >= opt.planStart) && (opt.planEnd == null || m < opt.planEnd)) {
         const budget = budgetFor(S, comp); rec.budget = budget;
         let pool = r2(budget - mins);
         if (pool < 0) { rec.shortfall = r2(-pool); pool = 0; }
@@ -463,12 +480,24 @@ function simulate(S, noPrepay, noPlan, opt) {   // opt: { order, targets: {m: id
     if (m >= maxStart && ids.every(k => bal[k] <= 0.004 && carry[k] <= 0.004)) break;
   }
   tot.comp = r2(months.reduce((s, r) => s + (r.m > 0 ? r.comp : 0), 0));
-  return { months, ends, tot, intBy, lastLogged };
+  return { months, ends, tot, intBy, lastLogged, completed: months.at(-1)?.m>=maxStart && ids.every(k=>bal[k]<=0.004&&carry[k]<=0.004) };
 }
 function balancesAt(S, sim, m) {
   const o = {};
   Object.keys(S.loans).forEach(k => { o[k] = m < 0 ? (startM(S.loans[k]) === 0 ? S.loans[k].bal0 : 0) : (sim.months[m] ? sim.months[m].loans[k].bal : 0); });
   return o;
+}
+// Calendar month after a date must not depend on the truncation of the simulated schedule.
+function nextCalendarMonth(ms) {
+  const d=new Date(ms), first=new Date(dt(0));
+  const m=(d.getUTCFullYear()-first.getUTCFullYear())*12+d.getUTCMonth()-first.getUTCMonth();
+  return Math.max(0,m+(dt(m)<=ms?1:0));
+}
+function debtClosedBefore(sim, m) {
+  return sim.completed && (sim.months.at(-1)?.m ?? -1)<m;
+}
+function knownMins(sim,m) {
+  return sim.months[m] ? sim.months[m].mins : debtClosedBefore(sim,m) ? 0 : null;
 }
 function monthAtDate(sim, ms) { let r = -1; for (const x of sim.months) { if (x.date <= ms) r = x.m; else break; } return r; }
 //#engine-end
@@ -483,7 +512,7 @@ const THEME_KEY = 'prepay-calc-theme';
 const TG = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
 if (TG) { try { TG.ready(); TG.expand(); } catch (e) {} }
 function sendTheme() {   // калькулятор во вкладке получает тему от трекера
-  const f = $('#calcFrame'); try { if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'theme', value: theme }, '*'); } catch (e) {}
+  const f = $('#calcFrame'); try { if (f?.dataset.loaded && f.contentWindow) f.contentWindow.postMessage({type:'theme',value:theme},location.origin==='null'?'*':location.origin); } catch {}
 }
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
@@ -495,6 +524,14 @@ let theme = 'light';
 try { const t0 = localStorage.getItem(THEME_KEY); theme = t0 ? (t0 === 'dark' ? 'dark' : 'light') : (TG && TG.colorScheme === 'dark' ? 'dark' : 'light'); } catch (e) {}
 applyTheme(theme);
 $('#calcFrame').addEventListener('load', sendTheme);
+window.addEventListener('message', e=>{
+  const f=$('#calcFrame');
+  if (!f?.dataset.loaded || e.source!==f.contentWindow || e.origin!==location.origin || !e.data) return;
+  if (e.data.type==='theme-request' && ['light','dark'].includes(e.data.value)) {
+    theme=e.data.value;applyTheme(theme);try {localStorage.setItem(THEME_KEY,theme);}catch{}
+  }
+  if (e.data.type==='calc-height' && Number.isFinite(e.data.value) && e.data.value>=100 && e.data.value<=100000) f.style.height=Math.ceil(e.data.value)+'px';
+});
 $('#themeBtn').addEventListener('click', () => {
   theme = theme === 'dark' ? 'light' : 'dark';
   applyTheme(theme);
@@ -524,14 +561,14 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 if (TG && !window.trackerStore && TG.CloudStorage && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9')) {
   const cs = TG.CloudStorage;
   const get = (keys) => new Promise((ok, no) => cs.getItems(keys, (err, v) => err ? no(err) : ok(v || {})));
-  const set = (k, v) => new Promise((ok, no) => cs.setItem(k, v, (err) => err ? no(err) : ok()));
+  const set = (k, v) => new Promise((ok, no) => cs.setItem(k, v, (err, stored) => err || stored === false ? no(err || new Error('Storage refused write')) : ok()));
   const del = (keys) => new Promise((ok) => keys.length ? cs.removeItems(keys, () => ok()) : ok());
   let meta = null, queue = Promise.resolve(), timer = null, pending = null, waiters = [];
   const write = async (text) => {
     const parts = text.match(/[\s\S]{1,3500}/g) || [''], g = meta && meta.g ? (meta.g % 1000) + 1 : 1;
     for (let i = 0; i < parts.length; i++) await set('g' + g + '_' + i, parts[i]);
-    const old = meta; meta = { g, n: parts.length };
-    await set('meta', JSON.stringify(meta));
+    const old = meta, next = { g, n: parts.length };
+    await set('meta', JSON.stringify(next)); meta = next;
     if (old && old.g !== g) await del(Array.from({ length: old.n }, (_, i) => 'g' + old.g + '_' + i));
   };
   const flush = () => {
@@ -546,8 +583,10 @@ if (TG && !window.trackerStore && TG.CloudStorage && TG.isVersionAtLeast && TG.i
       const m = (await get(['meta'])).meta;
       if (!m) return { text: null, file: 'облако Telegram' };
       meta = JSON.parse(m);
+      if (!Number.isInteger(meta.n) || meta.n < 1 || meta.n > 1023 || !Number.isInteger(meta.g) || meta.g < 1 || meta.g > 1000) throw Error('Некорректный манифест хранилища');
       const keys = Array.from({ length: meta.n }, (_, i) => 'g' + meta.g + '_' + i), v = await get(keys);
-      return { text: keys.map(k => v[k] || '').join(''), file: 'облако Telegram' };
+      if(keys.some(k => typeof v[k] !== 'string')) throw Error('Неполная запись');
+      return { text: keys.map(k => v[k]).join(''), file: 'облако Telegram' };
     },
     save: (text) => new Promise((ok, no) => { pending = text; waiters.push([ok, no]); clearTimeout(timer); timer = setTimeout(flush, 500); }),
     openFolder: () => {}, chooseFolder: async () => null
@@ -568,13 +607,13 @@ async function load() {
     try { const r = await window.trackerStore.load(); raw = r.text; appInfo = { file: r.file, dir: r.dir, android: !!window.trackerStore.android, telegram: !!window.trackerStore.telegram }; }
     catch (e) { loadFailed = true; }
   } else {
-    try { raw = localStorage.getItem(KEY); } catch (e) { storageOk = false; }
+    try { raw = localStorage.getItem(KEY); } catch (e) { storageOk = false; loadFailed = true; }
   }
   let s = null;
-  if (raw) { try { s = JSON.parse(raw); } catch (e) { s = null; if (window.trackerStore) loadFailed = true; } }
+  if (raw) { try { s = JSON.parse(raw); } catch (e) { s = null; loadFailed = true; } }
   S = merge(clone(DEFAULTS), s || {});
 }
-function badge(kind, text) { const b = $('#storage'); b.className = kind === 'ok' ? 'badge' : 'badge warn'; b.textContent = text; }
+function badge(kind, text) { const b = $('#storage'); b.className = kind === 'ok' ? 'badge' : 'badge warn'; b.textContent = text; $('#btnRetrySave').hidden=kind!=='warn' || loadFailed || !canRetrySave; }
 function syncIds(B) {
   const mm = String(B.settings.startMonth || '2026-09').split('-').map(Number);
   if (mm[0] && mm[1]) START = { y: mm[0], mo: mm[1] };   // m=0 — платёж в месяце после startMonth
@@ -601,28 +640,87 @@ function merge(base, add) {
   syncIds(base);
   return base;
 }
+function validateBackup(data) {
+  const fail=field=>{throw new Error('Некорректная резервная копия: '+field+'. Исходные данные не изменены.');};
+  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const fields=(v,allowed,field)=>{if(!obj(v)||Object.keys(v).some(k=>!allowed.includes(k)))fail(field);};
+  const bool=v=>typeof v==='boolean';
+  const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER/100;
+  const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+  const ym=v=>typeof v==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(v);
+  const ymd=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!ym(v.slice(0,7)))return false; const ms=Date.parse(v+'T00:00:00Z');return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===v;};
+  const id=v=>typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)&&!own(Object.prototype,v)&&v!=='prototype';
+  fields(data,['settings','loans','log'],'формат');
+  fields(data.settings,Object.keys(DEFAULTS.settings),'настройки');
+  const st=data.settings;
+  const rules={budget:num,budgetExtra:bool,bonus:num,bonusMonth:v=>integer(v,1,12),compOn:bool,compEnd:ymd,compLimit:num,compFirst:num,
+    goal:v=>['payment','term','free'].includes(v),orderMode:v=>['auto','manual'].includes(v),order:v=>Array.isArray(v)&&v.every(id)&&new Set(v).size===v.length,
+    startMonth:ym,payDay:v=>integer(v,1,31),slice:ymd};
+  for(const [k,v] of Object.entries(st))if(!rules[k]||!rules[k](v))fail('настройка '+k);
+  if(!obj(data.loans)||Object.keys(data.loans).some(k=>!id(k)))fail('кредиты');
+  for(const [k,l] of Object.entries(data.loans)){
+    fields(l,['name','rate','pay','bal0','comp','start'],'кредит');
+    if(typeof l.name!=='string'||!num(l.rate)||!num(l.pay)||!num(l.bal0)|| (own(l,'comp')&&!bool(l.comp)) || (own(l,'start')&&l.start!==''&&!ym(l.start)))fail('кредит '+k);
+  }
+  if(own(data,'log')&&!obj(data.log))fail('журнал');
+  for(const [month,e] of Object.entries(data.log||{})){
+    if(!ym(month))fail('месяц');
+    fields(e,['done','extra','sync','split','xsplit'],'запись месяца');
+    if(own(e,'done')&&!bool(e.done))fail('отметка месяца');
+    for(const f of ['extra','sync','split','xsplit'])if(own(e,f)){
+      if(!obj(e[f]))fail('суммы месяца');
+      for(const [k,v] of Object.entries(e[f])){
+        if(!id(k)||!own(data.loans,k))fail('ссылка на кредит');
+        if(f==='extra'||f==='sync'){if(!num(v))fail('сумма');}
+        else {fields(v,['int','princ'],'разбивка');if(Object.values(v).some(n=>!num(n)))fail('разбивка');}
+      }
+    }
+  }
+  return data;
+}
+function normalizedBackup(text) {
+  let data;
+  try {data=JSON.parse(text);}catch{throw new Error('Некорректная резервная копия: JSON. Исходные данные не изменены.');}
+  validateBackup(data);
+  const previous={start:START,day:PAYDAY,display:DISPLAY};
+  try {return merge(clone(DEFAULTS),data);}finally{START=previous.start;PAYDAY=previous.day;DISPLAY=previous.display;}
+}
 function applyBackup(text) {
   if (loadFailed) throw new Error('Сначала перезагрузите трекер и проверьте доступ к текущим данным.');
-  const data = JSON.parse(text);
-  const isObject = v => v && typeof v === 'object' && !Array.isArray(v);
-  if (!isObject(data) || !isObject(data.loans) || !isObject(data.settings)
-    || (data.log !== undefined && !isObject(data.log))
-    || Object.entries(data.loans).some(([id, loan]) => !/^[A-Za-z0-9_-]+$/.test(id) || id === '__proto__' || !isObject(loan))) {
-    throw new Error('Это не копия кредитного трекера.');
-  }
-  S = merge(clone(DEFAULTS), data);
-  save(); render();
+  return commitSnapshot(normalizedBackup(text),'Импорт',true);
 }
-function save() {
-  if (loadFailed) { badge('warn', 'файл данных не прочитан — запись отключена'); return; }   // не затираем файл, который не смогли прочитать
-  if (window.trackerStore) {
-    window.trackerStore.save(JSON.stringify(S)).then(() => badge('ok', appInfo && appInfo.telegram ? 'сохранено' : 'сохранено в файл')).catch(() => badge('warn', 'не удалось записать файл данных'));
-    return;
+let saveVersion = 0, pendingAction = false, canRetrySave = true;
+function persistSnapshot(data,action) {
+  const version=++saveVersion;
+  canRetrySave=!action;
+  if (loadFailed) {badge('warn','Данные не прочитаны. Запись отключена.');return false;}
+  const done=(success,msg)=>{if(version===saveVersion)badge(success?'ok':'warn',msg);return success;};
+  const failed=()=>done(false,action ? 'Не сохранено: '+action+'. Исходные данные на экране не изменены. Повторите действие.' : 'Не сохранено. Данные остались на экране: повторите запись или экспортируйте копию.');
+  let snapshot; try{snapshot=JSON.stringify(data);}catch{return failed();}
+  if(window.trackerStore){
+    badge('ok','Сохранение…');
+    try{return Promise.resolve(window.trackerStore.save(snapshot)).then(v=>v===false?failed():done(true,'Сохранено'),failed);}
+    catch{return failed();}
   }
-  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch (e) { storageOk = false; }
-  if (storageOk) badge('ok', 'сохранено в этом браузере'); else badge('warn', 'браузер не сохраняет — пользуйтесь экспортом');
+  try{localStorage.setItem(KEY,snapshot);storageOk=true;return done(true,'Сохранено в этом браузере');}
+  catch{storageOk=false;return failed();}
 }
-
+function save(){return persistSnapshot(S);}
+function commitSnapshot(next,action,resetMonth=false){
+  if(pendingAction)return false;
+  pendingAction=true;
+  const finish=ok=>{
+    try{if(ok){S=next;syncIds(S);if(resetMonth)ui.month=null;render();}return ok;}
+    finally{pendingAction=false;}
+  };
+  const w=persistSnapshot(next,action);
+  return w instanceof Promise ? w.then(finish,()=>finish(false)) : finish(w);
+}
+// During a transactional import/deletion, block a second UI mutation until the durable result is known.
+for(const type of ['click','change','input','keydown']){
+  document.addEventListener(type,e=>{if(pendingAction){e.preventDefault?.();e.stopImmediatePropagation?.();}},true);
+}
 function ctx(plan) { const sim = plan ? buildPlan().sim : simulate(S, false, true), base = simulate(S, true); return { sim, base }; }
 function nextPaymentM() {
   const now = Date.now(); let m = 0; while (dt(m) + DAY < now && m < 400) m++;
@@ -635,6 +733,7 @@ function chartSVG(c, markM, markLabel, legA) {
   const ids = Object.keys(S.loans);
   const tot = (sim) => [ids.reduce((s, k) => s + (startM(S.loans[k]) === 0 ? S.loans[k].bal0 : 0), 0)].concat(sim.months.map(r => ids.reduce((s, k) => s + r.loans[k].bal, 0)));
   const a = tot(c.sim), b = tot(c.base), n = Math.max(a.length, b.length);
+  chartValues={a,b};
   const narrow = window.innerWidth < 640, W = narrow ? 400 : 720, H = narrow ? 240 : 250, pl = 44, pr = 10, pt = 12, pb = 28;
   const max = Math.max(...a, ...b) || 1;
   const x = (i) => pl + (W - pl - pr) * i / Math.max(1, n - 1);
@@ -642,18 +741,28 @@ function chartSVG(c, markM, markLabel, legA) {
   const path = (arr) => arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
   let g = '';
   for (let i = 0; i <= 4; i++) { const v = max * i / 4; g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text class="ax" x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${(v / 1e6).toFixed(1)}</text>`; }
-  for (let i = 0; i < n; i++) { const m = i - 1; const d = new Date(dt(m)); if (d.getUTCMonth() === 0 && i > 0) g += `<text class="ax" x="${x(i)}" y="${H - 8}" text-anchor="middle">${d.getUTCFullYear()}</text>`; }
+  let lastYearX=-Infinity;
+  for (let i = 0; i < n; i++) { const m = i - 1; const d = new Date(dt(m)); if (d.getUTCMonth() === 0 && i > 0 && x(i)-lastYearX >= 54 && x(i)<W-16) { lastYearX=x(i); g += `<text class="ax" x="${x(i)}" y="${H - 8}" text-anchor="middle">${d.getUTCFullYear()}</text>`; } }
   let mark = '';
   if (markM !== undefined && markM >= -1 && markM + 1 < n) {
     const xm = x(markM + 1);
     mark = `<line x1="${xm}" x2="${xm}" y1="${pt}" y2="${H - pb}" stroke="var(--warn)" stroke-dasharray="4 4"/><text class="ax" x="${xm + 5}" y="${pt + 12}" style="fill:var(--warn)">${esc(markLabel || '')}</text>`;
   }
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Общий долг по месяцам">${g}
-    <path d="${path(b)}" fill="none" stroke="var(--c-old)" stroke-width="2.5"/>
+    <path d="${path(b)}" fill="none" stroke="var(--c-old)" stroke-width="2.5" stroke-dasharray="7 5"/>
     <path d="${path(a)}" fill="none" stroke="var(--c-new)" stroke-width="3"/>${mark}</svg>
-    <div class="legend"><span><i style="background:var(--c-new)"></i>${legA || 'с вашими внесёнными взносами'}</span><span><i style="background:var(--c-old)"></i>без досрочных</span><span>по оси — млн ₽</span></div></div>`;
+    <div class="legend"><span><i style="background:var(--c-new)"></i>${legA || 'с вашими внесёнными взносами'}</span><span><i style="background:var(--c-old)"></i>без досрочных</span><span>по оси — млн ₽</span></div>
+    <label class="chart-reader">Месяц графика (0 — начало)<input id="chartMonth" type="number" step="1" min="0" max="${n-1}" value="0"></label>
+    <output id="chartValues" aria-live="polite"></output></div>`;
 }
 
+let chartValues = null;
+function showChartValues(value) {
+  const e=$('#chartValues'); if (!e || !chartValues) return;
+  const {a,b}=chartValues;
+  const i=Math.max(0,Math.min(Math.max(a.length,b.length)-1,Math.trunc(Number(value)||0)));
+  e.textContent=label(i-1)+': ваш сценарий '+money(a[i]||0)+'; без досрочных '+money(b[i]||0)+'.';
+}
 function hasDebt() { return DISPLAY.some(k => S.loans[k].bal0 > 0.5); }
 function emptyCard() {
   return `<section class="card"><h2>Начните с исходных данных</h2><div class="note" style="margin-top:0">1. Добавьте кредиты: ставку, ежемесячный платёж и остаток долга.<br>2. Укажите, сколько всего можете отдавать на кредиты в месяц.<br>После этого трекер подберёт лучший план досрочного погашения.</div>
@@ -827,8 +936,8 @@ function extraAdvice(P, m, amount, modeOverride) {
   const r = baseFact.months[m]; if (!r) return null;
   const ids = DISPLAY.filter(k => r.loans[k].afterPay > 0.5 && r.loans[k].bal > 0.5); if (!ids.length) return null;
   const hasDayX = Boolean(S.settings.compOn && S.settings.compEnd);
-  const dayXM = hasDayX ? monthAtDate(baseFact, isoMs(S.settings.compEnd)) + 1 : -1;
-  const useDayX = hasDayX && dayXM > m;
+  const dayXM = hasDayX ? nextCalendarMonth(isoMs(S.settings.compEnd)) : -1;
+  const useDayX = hasDayX && dayXM > m && dayXM<600 && knownMins(baseFact,dayXM)!==null;
   const minsAt = (sim, idx) => (idx >= 0 && sim.months[idx]) ? sim.months[idx].mins : 0;
   const baseMinsX = useDayX ? minsAt(baseFact, dayXM) : 0;
   const run = (t) => {
@@ -850,52 +959,54 @@ function extraAdvice(P, m, amount, modeOverride) {
   return best;
 }
 
+// Bound work per mode to one limit check and at most 13 bisection steps on a 500 ₽ grid.
+const DAYX_LIMIT = 2400000, DAYX_STEP = 500;
 let dayXCache = {};
 function solveDayXGoal(targetMins, mNow, dayXM) {
-  const key = JSON.stringify([S.loans, S.settings.compOn, S.settings.compEnd, S.settings.compFirst, S.settings.compLimit, S.settings.order, S.settings.orderMode, S.log, Math.round(targetMins), mNow, dayXM]);
+  if (!Number.isInteger(dayXM) || dayXM<=mNow || dayXM>=600) return {reachable:false,limit:DAYX_LIMIT};
+  const key = JSON.stringify([S, targetMins, mNow, dayXM]);
   if (dayXCache.key === key) return dayXCache.val;
-  const runMode = (mode) => {
-    const order = bestOrder(mode);
-    const simWith = (bud) => {
-      const S2 = JSON.parse(JSON.stringify(S));
-      S2.settings.budget = bud;
-      S2.settings.bonus = 0;
-      const sim = simulate(S2, false, false, { order, prepayMode: mode });
-      const rx = sim.months[dayXM];
-      return { mins: rx ? rx.mins : 0, sim };
+  const eligible = [], budgets = [0, DAYX_LIMIT / DAYX_STEP];
+  for (const mode of ['payment', 'term']) {
+    const order = bestOrder(mode), trial = clone(S);
+    trial.settings.bonus = 0;
+    const run = units => {
+      trial.settings.budget = units * DAYX_STEP;
+      const sim = simulate(trial, false, false, {order, prepayMode:mode, planStart:mNow, planEnd:dayXM});
+      const next = sim.months[dayXM];
+      const closed = debtClosedBefore(sim,dayXM);
+      return {sim, mins:next ? next.mins : closed ? 0 : Infinity};
     };
-    const r0 = simWith(0);
-    if (r0.mins <= targetMins + 1) {
-      return { mode, budget: 0, totalExtra: 0, minsAfter: r0.mins, closedByDayX: Object.keys(S.loans).filter(k => r0.sim.ends[k] !== undefined && r0.sim.ends[k] < dayXM) };
-    }
-    let lo = 0, hi = 300000;
-    while (simWith(hi).mins > targetMins + 1 && hi < 2000000) hi *= 2;
-    for (let i = 0; i < 16; i++) {
-      const mid = (lo + hi) / 2;
-      if (simWith(mid).mins <= targetMins + 1) hi = mid; else lo = mid;
-    }
-    const bud = Math.ceil(hi / 500) * 500;
-    const res = simWith(bud);
-    const totalExtra = res.sim.months.slice(mNow, dayXM).reduce((s, r) => s + Object.values(r.loans).reduce((q, l) => q + (l.extra || 0), 0), 0);
-    const closedByDayX = Object.keys(S.loans).filter(k => res.sim.ends[k] !== undefined && res.sim.ends[k] < dayXM);
-    return { mode, budget: bud, totalExtra: r2(totalExtra), minsAfter: res.mins, closedByDayX };
-  };
-  const p = runMode('payment'), t = runMode('term');
-  const best = p.budget <= t.budget ? p : t;
-  const alt = best === p ? t : p;
-  const val = Object.assign({}, best, { altMode: alt.mode, altBudget: alt.budget });
-  dayXCache = { key, val };
-  return val;
+    const meets = row => Number.isFinite(row.mins) && Math.round(row.mins * 100) <= Math.round(targetMins * 100);
+    let [lo, hi] = budgets, result = run(0);
+    if (!meets(result)) {
+      if (!meets(run(hi))) continue;
+      while (hi-lo > 1) {
+        const mid=Math.floor((hi+lo)/2);
+        if (meets(run(mid))) hi=mid; else lo=mid;
+      }
+      result=run(hi);
+    } else hi=0;
+    if (!meets(result)) continue;
+    const totalExtra = result.sim.months.slice(mNow, dayXM).reduce((s,r)=>s+Object.values(r.loans).reduce((q,l)=>q+(l.extra||0),0),0);
+    eligible.push({mode, budget:hi*DAYX_STEP,totalExtra:r2(totalExtra),minsAfter:result.mins,sim:result.sim,
+      closedByDayX:Object.keys(S.loans).filter(k=>result.sim.ends[k]!=null && result.sim.ends[k]<dayXM)});
+  }
+  eligible.sort((a,b)=>a.budget-b.budget);
+  const val = eligible.length ? {...eligible[0],reachable:true,altBudget:eligible[1]?.budget??null,altMode:eligible[1]?.mode??null} : {reachable:false,limit:DAYX_LIMIT};
+  dayXCache={key,val}; return val;
 }
 function dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, curMins) {
   const target = ui.dayXTarget !== null ? Math.max(0, ui.dayXTarget) : Math.round(ownNow);
   const monthsLeft = Math.max(1, dayXM - mNow);
   const rBaseX = facts.months[dayXM];
-  const baseMinsX = rBaseX ? rBaseX.mins : 0;
-  if (baseMinsX <= target + 1) {
+  const baseMinsX = knownMins(facts,dayXM);
+  if (baseMinsX===null) return '<div class="alert" role="status"><b>Дата за горизонтом расчёта (600 месяцев).</b> Остаток не закрыт к концу расчёта; достижение цели не подтверждено. Измените дату или условия. Настройки не изменены.</div>';
+  if (Math.round(baseMinsX * 100) <= Math.round(target * 100)) {
     return `<div class="alert ok" style="margin:8px 0 0"><b>Цель уже выполнена.</b> После Дня Х (${label(dayXM)}) обязательные платежи составят <b>${money(baseMinsX)}/мес</b> — дополнительных взносов не требуется.</div>`;
   }
   const sol = solveDayXGoal(target, mNow, dayXM);
+  if (!sol.reachable) return '<div class="alert" role="status"><b>Цель не достигнута в пределах расчёта.</b> Проверены оба режима с доплатой до ' + money(sol.limit) + '/мес. Попробуйте другую цель. Настройки и платежи не изменены.</div>';
   const totalOwnMonthly = Math.max(ownNow, r2(sol.budget + baseMins(S) - compRef(S)));
   const topUpNow = Math.max(0, r2(totalOwnMonthly - ownNow));
   const totalOwnTopUp = r2(topUpNow * monthsLeft);
@@ -920,22 +1031,26 @@ function renderPlan() {
   const mode = normGoal(S.settings.goal);
   const P = buildPlan(mode), none = simulate(S, true), mn = metr(none);
   const facts = simulate(S, false, true, { prepayMode: mode }), mf = metr(facts), lf = facts.lastLogged;
-  const useForecast = Boolean(ui.showForecast && S.settings.budget > 0.5);
-  const activeSim = useForecast ? P.sim : facts;
-  const activeM = useForecast ? P.m : mf;
+  const preview = ui.dayXPreview && ui.dayXPreview.source === JSON.stringify(S) ? ui.dayXPreview : null;
+  if (!preview) ui.dayXPreview = null;
+  const useForecast = Boolean(preview || (ui.showForecast && S.settings.budget > 0.5));
+  const activeSim = preview ? preview.sim : useForecast ? P.sim : facts;
+  const activeM = preview ? metr(preview.sim) : useForecast ? P.m : mf;
   const curB = balancesAt(S, facts, lf);
   const sumNow = DISPLAY.reduce((q, k) => q + curB[k], 0), mNow = nextPaymentM(), rFact = facts.months[mNow];
   const curMins = rFact ? rFact.mins : 0;
-  const flash = ui.flash ? `<div class="alert ok">${ui.flash}</div>` : ''; ui.flash = '';
-  const cutMonths = Math.max(0, mn.end - activeM.end);
-  const saveMoney = Math.max(0, mn.net - activeM.net);
+  const flash = ui.flash ? `<div class="alert">${ui.flash}</div>` : ''; ui.flash = '';
+  const cutMonths = none.completed && activeSim.completed ? Math.max(0,mn.end-activeM.end) : 0;
+  const saveMoney = none.completed && activeSim.completed ? Math.max(0,mn.net-activeM.net) : 0;
   const princ = Object.values(S.loans).reduce((q, l) => q + (Number(l.bal0) || 0), 0);
   const tCols = [activeSim.tot, none.tot].map(t => ({ all: princ + t.int, int: t.int, own: princ + t.int - t.comp, comp: t.comp }));
   const showComp = tCols[0].comp > 0.5 || tCols[1].comp > 0.5;
   const hero = `<div class="hero"><div class="grid">
-    <div><div class="k">Свободны от долгов ${useForecast ? '(прогноз)' : '(по факту)'}</div><div class="v good">${label(activeM.end)}</div><div class="k">без досрочных — ${label(mn.end)}</div></div>
-    <div><div class="k">${useForecast ? 'Сократите срок' : 'Уже отвоевали'}</div><div class="v good">${cutMonths > 0 ? '−' + monthsText(cutMonths) : '0 мес.'}</div><div class="k">${saveMoney > 500 ? 'и на ' + mln(saveMoney) + ' меньше банку' : 'внесите досрочный платёж слева'}</div></div>
-    <div><div class="k">Долг сейчас</div><div class="v">${mln(sumNow)}</div><div class="k">платежи: ${money(curMins)}/мес</div></div>
+    <div><div class="k">Долг сейчас</div><div class="v">${mln(sumNow)}</div></div>
+    <div><div class="k">Ближайший платёж${rFact ? ' · '+labelFull(mNow) : ''}</div><div class="v">${money(curMins)}</div><div class="k">Из своих: ${money(Math.max(0,curMins-(rFact?.comp||0)))}</div></div>
+    <div><div class="k">Свободны от долгов ${useForecast ? '(прогноз)' : '(по факту)'}</div><div class="v good">${activeSim.completed ? label(activeM.end) : 'За горизонтом'}</div><div class="k">без досрочных — ${none.completed ? label(mn.end) : 'за горизонтом'}</div></div>
+    <div><div class="k">${useForecast ? 'Сократите срок' : 'Уже отвоевали'}</div><div class="v good">${cutMonths > 0 ? '−' + monthsText(cutMonths) : '0 мес.'}</div><div class="k">${saveMoney > 500 ? 'и на ' + mln(saveMoney) + ' меньше банку' : 'внесите досрочный платёж'}</div></div>
+
   </div></div>`;
   const totals = `<section class="card c-tot"><details class="more" id="dTot" ${ui.det.dTot ? 'open' : ''}><summary>Сколько выплатите за весь срок (${money(showComp ? tCols[0].own : tCols[0].all)})</summary><div class="in">
     <div class="table-scroll"><table><thead><tr><th></th><th>${useForecast ? 'По прогнозу' : 'С вашими взносами'}</th><th>Без досрочных</th></tr></thead><tbody>
@@ -953,7 +1068,7 @@ function renderPlan() {
   const extraBlock = `<section class="card c-ctrl" style="background:var(--extra-bg);border-color:var(--extra-line)">
     <h2>Есть деньги на досрочку?</h2>
     <div class="note" style="margin-top:0">Введите любую сумму, которую готовы внести сейчас — подскажу лучший кредит и сразу обновлю график.</div>
-    <div class="row" style="margin-top:10px"><input type="text" inputmode="decimal" id="extraAmt" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="например, 50 000" style="width:100%"></div>
+    <div class="row" style="margin-top:10px"><input type="text" inputmode="decimal" id="extraAmt" aria-label="Сумма разового досрочного взноса" value="${ui.extra ? moneyIn(ui.extra) : ''}" placeholder="например, 50 000" style="width:100%"></div>
     <div class="chips">
       <button class="btn small" data-xchip="20000">+ 20 000</button>
       <button class="btn small" data-xchip="50000">+ 50 000</button>
@@ -966,7 +1081,7 @@ function renderPlan() {
   </section>`;
 
   const compEndDD = S.settings.compEnd ? S.settings.compEnd.split('-').reverse().join('.') : '';
-  const dayXM = S.settings.compOn && S.settings.compEnd ? monthAtDate(facts, isoMs(S.settings.compEnd)) + 1 : -1;
+  const dayXM = S.settings.compOn && S.settings.compEnd ? nextCalendarMonth(isoMs(S.settings.compEnd)) : -1;
   let dayXCard = '';
   if (S.settings.compOn && S.settings.compEnd && dayXM > mNow && rFact) {
     const compNow = rFact.comp || 0;
@@ -1026,7 +1141,7 @@ function renderPlan() {
           <input type="text" inputmode="decimal" data-s="budget" id="budgetInp" value="${moneyIn(S.settings.budget)}">
         </label>
         <input type="range" class="range" id="budgetR" min="0" max="${budMax}" step="5000" value="${Math.min(budMax, Math.round(S.settings.budget || 0))}" style="--fill:${budPct}%" aria-label="Прогноз досрочки в месяц">
-        <div class="note" style="margin-top:8px">При <b>${money(S.settings.budget)}/мес</b> закроетесь в <b>${label(P.m.end)}</b>${cutPlan > 0 ? ' (быстрее на <b>' + monthsText(cutPlan) + '</b>)' : ''}. Прогноз не добавляется к вашим фактическим взносам.</div>
+        <div class="note" style="margin-top:8px">При <b>${money(S.settings.budget)}/мес</b> закроетесь в <b>${P.sim.completed ? label(P.m.end) : 'срок превышает горизонт расчёта'}</b>${P.sim.completed && none.completed && cutPlan > 0 ? ' (быстрее на <b>' + monthsText(cutPlan) + '</b>)' : ''}. Прогноз не добавляется к вашим фактическим взносам.</div>
       </div>
     </details>
   </section>`;
@@ -1043,16 +1158,19 @@ function renderPlan() {
   if (sNext) {
     const compN = sNext.comp;
     afterHtml = `<div class="kv"><span>Обязательные платежи после ${dd} (${label(sNext.m)})</span><b>${money(sNext.mins)}/мес${compN > 0.5 ? ' (с компенсацией)' : ''}</b></div>`;
-  } else afterHtml = `<div class="kv"><span>К ${dd}</span><b class="pos">все кредиты закрыты</b></div>`;
+  } else afterHtml = debtClosedBefore(sc.sim,nextCalendarMonth(ms))
+    ? `<div class="kv"><span>К ${dd}</span><b class="pos">все кредиты закрыты</b></div>`
+    : '<div class="alert">За горизонтом расчёта — закрытие кредитов не подтверждено.</div>';
 
   const closeRows = DISPLAY.filter(k => S.loans[k].bal0 > 0.5).sort((a, b) => (activeSim.ends[a] ?? 1e9) - (activeSim.ends[b] ?? 1e9)).map(k => {
     const curP = rFact && rFact.loans[k] ? rFact.loans[k].pay : S.loans[k].pay;
     return `<tr><td>${esc(S.loans[k].name)}</td><td>${S.loans[k].rate}%</td><td>${money(curB[k])}</td><td>${money(curP)}</td><td><b>${activeSim.ends[k] !== undefined ? label(activeSim.ends[k]) : '—'}</b></td><td>${none.ends[k] !== undefined ? label(none.ends[k]) : '—'}</td></tr>`;
   }).join('');
 
-  const routeCard = `<section class="card c-route">
+  const routeCard = `<section class="card c-route" id="debtChart" tabindex="-1">
     <h2>График долга и День Х</h2>
-    ${chartSVG(sc, sm, dd, useForecast ? 'прогноз (+' + money(S.settings.budget) + '/мес)' : 'с вашими внесёнными взносами')}
+    ${preview ? '<div class="alert">Предпросмотр до Дня Х. Настройки и журнал не изменены. <button class="btn small" id="btnEndPreview">Закрыть предпросмотр</button></div>' : ''}
+    ${chartSVG(sc, sm, dd, preview ? 'до Дня Х: +' + money(preview.budget) + '/мес · затем по графику' : useForecast ? 'прогноз (+' + money(S.settings.budget) + '/мес)' : 'с вашими внесёнными взносами')}
     <div class="slice-box">
       <div class="row" style="margin-top:0;align-items:flex-end">
         <label class="f" style="margin:0">Проверить дату (День Х)<input type="date" id="sliceDate" value="${S.settings.slice}"></label>
@@ -1139,16 +1257,18 @@ function updateDayXTarget() {
   if (!i || !box) return;
   const v = Math.max(0, parseNum(i.value) || 0);
   ui.dayXTarget = v;
+  if (ui.dayXPreview && ui.dayXPreview.target !== v) {const focused=document.activeElement===i;ui.dayXPreview=null;render();if(focused) $('#dayXTargetInp')?.focus();return;}
   const mode = normGoal(S.settings.goal);
   const facts = simulate(S, false, true, { prepayMode: mode });
   const mNow = nextPaymentM(), rFact = facts.months[mNow];
-  const dayXM = S.settings.compOn && S.settings.compEnd ? monthAtDate(facts, isoMs(S.settings.compEnd)) + 1 : -1;
+  const dayXM = S.settings.compOn && S.settings.compEnd ? nextCalendarMonth(isoMs(S.settings.compEnd)) : -1;
   if (rFact && dayXM > mNow) {
     const ownNow = Math.max(0, r2(rFact.mins - (rFact.comp || 0)));
     box.innerHTML = dayXPlanBoxHtml(facts, mNow, dayXM, ownNow, rFact.mins);
   }
 }
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'chartMonth') showChartValues(e.target.value);
   if (e.target.id === 'extraAmt') { clearTimeout(extraTimer); extraTimer = setTimeout(updateExtra, 350); }
   if (e.target.id === 'dayXTargetInp') { clearTimeout(dayXTimer); dayXTimer = setTimeout(updateDayXTarget, 350); }
 });
@@ -1323,13 +1443,13 @@ function render() {
   const focusSel = act && act.dataset && act.dataset.l && act.dataset.f
     ? `[data-l="${act.dataset.l}"][data-f="${act.dataset.f}"]`
     : (act && act.dataset && act.dataset.s ? `[data-s="${act.dataset.s}"]` : null);
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  document.querySelectorAll('#tabs button').forEach(b => {const selected=b.dataset.tab===ui.tab;b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected));});
   const isCalc = ui.tab === 'calc';                      // калькулятор живёт в своём окне-вкладке и не сбрасывается при переключении
   $('#view').hidden = isCalc; $('#calcWrap').hidden = !isCalc;
-  if (isCalc) { const f = $('#calcFrame'); if (!f.dataset.loaded) { f.dataset.loaded = '1'; f.src = 'calculator.html'; } return; }
+  if (isCalc) { const f = $('#calcFrame'); if (!f.dataset.loaded) { f.dataset.loaded = '1'; f.src = 'calculator.html?embed=1'; } return; }
   const v = $('#view');
   v.innerHTML = ui.tab === 'set' ? renderSet() : !hasDebt() ? emptyCard() : ui.tab === 'pay' ? renderPay() : ui.tab === 'slice' ? renderSlice() : renderPlan();
-  labelTables(v);
+  labelTables(v); showChartValues($('#chartMonth')?.value || 0);
   if (ui.tab === 'pay') updatePaySum();
   if (focusSel) { const el = v.querySelector(focusSel); if (el) el.focus(); }
 }
@@ -1350,7 +1470,12 @@ $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, label.btn'); if (!t) return;
   if (t.id === 'btnSave') { S.log[keyOf(ui.month)] = readMonthForm(); save(); render(); return; }
-  if (t.id === 'btnClear') { delete S.log[keyOf(ui.month)]; save(); render(); return; }
+  if (t.id === 'btnRetrySave') { save(); return; }
+  if (t.id === 'btnClear') {
+    const key=keyOf(ui.month);
+    if (!S.log[key] || !window.confirm('Очистить запись за '+label(ui.month)+'? Остальные месяцы останутся без изменений.')) return;
+    const next=clone(S);delete next.log[key];commitSnapshot(next,'Очистка месяца');return;
+  }
   if (t.id === 'btnPlan') {
     const rec = ctx(true).sim.months[ui.month]; if (!rec) return;
     DISPLAY.forEach(k => { ['#ei_', '#ep_'].forEach(p => { const x = $(p + k); if (x && !x.disabled) x.value = ''; }); });
@@ -1375,7 +1500,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.slicemode) { ui.sliceMode = t.dataset.slicemode === 'fact' ? 'fact' : 'plan'; render(); return; }
   if (t.id === 'btnBankVerify') { ui.bankVerify = !ui.bankVerify; render(); return; }
   if (t.id === 'btnToggleComp') { S.settings.compOn = !S.settings.compOn; syncIds(S); save(); render(); return; }
-  if (t.id === 'btnToggleForecast') { ui.showForecast = !ui.showForecast; render(); return; }
+  if (t.id === 'btnToggleForecast') { ui.dayXPreview=null; ui.showForecast = !ui.showForecast; render(); return; }
   if (t.dataset.dxchip !== undefined) {
     ui.dayXTarget = Math.max(0, Number(t.dataset.dxchip) || 0);
     const inp = $('#dayXTargetInp');
@@ -1384,19 +1509,22 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.id === 'btnApplyDayX') {
-    S.settings.budget = Math.max(0, Number(t.dataset.bud) || 0);
-    S.settings.goal = t.dataset.mode === 'term' ? 'term' : 'payment';
-    ui.showForecast = true;
-    syncIds(S); save();
-    ui.flash = `Прогноз обновлён: +${money(S.settings.budget)}/мес до Дня Х (${S.settings.goal === 'term' ? 'уменьшать срок' : 'уменьшать платёж'}).`;
-    render(); window.scrollTo(0, 0); return;
+    const from = nextPaymentM(), fact = simulate(S,false,true);
+    const until = S.settings.compOn ? nextCalendarMonth(isoMs(S.settings.compEnd)) : -1;
+    if (until <= from || !fact.months[from]) return;
+    const target = ui.dayXTarget ?? Math.round(Math.max(0, fact.months[from].mins-fact.months[from].comp));
+    const result = solveDayXGoal(target,from,until);
+    if (!result.reachable) return;
+    ui.dayXPreview = {source:JSON.stringify(S),target,sim:result.sim,budget:result.budget};
+    render(); $('#debtChart')?.focus(); return;
   }
+  if (t.id === 'btnEndPreview') { ui.dayXPreview=null;render();$('#dayXTargetInp')?.focus();return; }
   if (t.id === 'btnFollowFact') {
     const m = Number(t.dataset.m);
     const prev = S.log[keyOf(m)] || { extra: {}, done: true };
     S.log[keyOf(m)] = Object.assign({ extra: {} }, prev, { done: true });
     save();
-    ui.flash = `Отмечено: ${labelFull(m)} (оплачен график).`;
+    ui.flash = `В текущем плане: ${labelFull(m)} (оплачен график).`;
     render(); window.scrollTo(0, 0); return;
   }
   if (t.dataset.bchip !== undefined) {
